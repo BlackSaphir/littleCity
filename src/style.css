@@ -1,0 +1,595 @@
+:root {
+  --night: #23233f;
+  --night-deep: #191930;
+  --surface: #2f2f52;
+  --line: #4b4b78;
+  --text: #f4efe2;
+  --muted: #b9b6d0;
+  --lamp: #ffd75e;
+  color-scheme: dark;
+  font: 16px/1.45 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--night-deep);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#app {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  grid-template-areas: 'notices panel' 'city panel' 'toolbar panel';
+  height: 100dvh;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+/* Buttons and forms */
+
+.toolbar button,
+.actions button,
+.welcome button,
+.tasks button,
+.themes button,
+.add {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.toolbar button:hover,
+.actions button:hover,
+.tasks button:hover,
+.themes button:hover,
+.add:hover {
+  border-color: var(--muted);
+}
+
+#app .primary,
+dialog .primary {
+  font-weight: 600;
+  color: var(--night-deep);
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+
+#app .danger,
+dialog .danger {
+  color: #ffb3a6;
+  background: none;
+  border-color: #a65a5a;
+}
+
+button:disabled,
+#app button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.field {
+  margin: 0 0 0.9rem;
+}
+
+.field label,
+legend {
+  display: block;
+  margin-bottom: 0.25rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--night-deep);
+  border: 1px solid var(--line);
+}
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+}
+
+.hint:empty {
+  display: none;
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: #ffb3a6;
+}
+
+.error:empty {
+  display: none;
+}
+
+/* Dialogs */
+
+dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+dialog::backdrop {
+  background: rgb(15 15 35 / 0.7);
+}
+
+dialog h2 {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+}
+
+dialog p {
+  overflow-wrap: anywhere;
+}
+
+.styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  border: 0;
+}
+
+.style-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0.4rem 0.25rem;
+  font-size: 0.875rem;
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+
+.style-option img {
+  image-rendering: pixelated;
+}
+
+.style-option input {
+  position: absolute;
+  opacity: 0;
+}
+
+.style-option:has(:checked) {
+  background: var(--night-deep);
+  border-color: var(--lamp);
+}
+
+.style-option:has(:focus-visible) {
+  outline: 3px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.color-option {
+  position: relative;
+  width: 2.25rem;
+  height: 2.25rem;
+  cursor: pointer;
+}
+
+.color-option input {
+  position: absolute;
+  opacity: 0;
+}
+
+.color-option:has(:checked) {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--text);
+}
+
+.color-option:has(:focus-visible) {
+  outline: 3px solid var(--lamp);
+  outline-offset: 6px;
+}
+
+dialog .themes {
+  margin-top: 1rem;
+}
+
+/* Messages */
+
+.notices {
+  grid-area: notices;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  color: #2b1d10;
+  background: #ffcf8a;
+}
+
+.notice p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.notice .close {
+  margin: 0;
+}
+
+.welcome {
+  grid-area: city;
+  z-index: 1;
+  align-self: start;
+  justify-self: center;
+  width: min(26rem, calc(100% - 2rem));
+  margin: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.welcome h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.welcome p {
+  margin: 0.4rem 0 1rem;
+}
+
+/* City */
+
+.viewport {
+  grid-area: city;
+  display: flex;
+  overflow: auto;
+  background: var(--night);
+}
+
+.stage {
+  position: relative;
+  flex: none;
+  box-sizing: content-box;
+  /* Centres a small city, and still lets a large one scroll to every edge. */
+  margin: auto;
+}
+
+.world {
+  position: absolute;
+  top: 24px;
+  transform-origin: 0 0;
+  isolation: isolate;
+}
+
+.world img {
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ground {
+  position: absolute;
+  left: 0;
+}
+
+.walker {
+  position: absolute;
+  width: 10px;
+  height: 15px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.house {
+  position: absolute;
+  width: 64px;
+  height: 92px;
+  pointer-events: none;
+}
+
+.house button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.highlight {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  visibility: hidden;
+  fill: none;
+  stroke-linejoin: miter;
+  shape-rendering: crispEdges;
+}
+
+.outline-back {
+  stroke: var(--night-deep);
+  stroke-width: 4;
+}
+
+.outline-front {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.house button:hover + .highlight,
+.house button:focus-visible + .highlight,
+.house.selected .highlight {
+  visibility: visible;
+}
+
+.house button:focus-visible + .highlight .outline-front,
+.house.selected .outline-front {
+  stroke: var(--lamp);
+}
+
+.labels {
+  position: absolute;
+  top: 24px;
+  pointer-events: none;
+}
+
+.district-label {
+  position: absolute;
+  max-width: 11em;
+  margin: 0;
+  /* Districts are at least 24px apart at 1x zoom, so labels must stay lower than that. */
+  height: 22px;
+  padding: 0 0.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 13px/18px ui-monospace, Menlo, Consolas, monospace;
+  color: var(--text);
+  background: var(--night-deep);
+  border-bottom: 4px solid var(--theme);
+}
+
+/* Toolbar */
+
+.toolbar {
+  grid-area: toolbar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.toolbar h1 {
+  margin: 0;
+  font: 700 1rem/1 ui-monospace, Menlo, Consolas, monospace;
+}
+
+.zoom {
+  display: flex;
+  margin-left: auto;
+}
+
+.zoom button {
+  min-width: 2.75rem;
+}
+
+.zoom button + button {
+  border-left: 0;
+}
+
+.zoom button[aria-pressed='true'] {
+  color: var(--night-deep);
+  background: var(--lamp);
+}
+
+/* Panel */
+
+.panel {
+  grid-area: panel;
+  width: 20rem;
+  overflow: auto;
+  padding: 1.25rem;
+  background: var(--surface);
+  border-left: 1px solid var(--line);
+}
+
+.panel header {
+  display: flex;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.panel h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.panel h2:focus {
+  outline: none;
+}
+
+.close {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.35rem -0.5rem 0 0;
+  padding: 0;
+  flex: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  border: 0;
+  background: none;
+}
+
+.close:hover {
+  background: var(--line);
+}
+
+.theme-field select {
+  border-left: 0.5rem solid var(--theme);
+}
+
+.panel-body > .theme-field {
+  margin-top: 0.75rem;
+}
+
+.tasks,
+.themes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tasks li,
+.themes li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.task-name,
+.theme-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.frequency {
+  color: var(--muted);
+}
+
+.swatch {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.themes li {
+  gap: 0.6rem;
+}
+
+label.task-name {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+
+.task-name span {
+  min-width: 0;
+}
+
+.task-name input {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0;
+  accent-color: var(--lamp);
+}
+
+.tasks .small,
+.themes .small {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.6rem;
+}
+
+.inline-form {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-body > .inline-form,
+.tasks + .hint,
+.themes + .inline-form,
+.themes + .hint {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.add {
+  width: 100%;
+}
+
+.panel-body > .actions {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 700px) {
+  .toolbar {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  /* Leaves room for the buttons, but keeps the heading for screen readers. */
+  .toolbar h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #app {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    grid-template-areas: 'notices' 'city' 'toolbar' 'panel';
+  }
+
+  .panel {
+    width: auto;
+    max-height: 50dvh;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}

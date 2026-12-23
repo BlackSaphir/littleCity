@@ -1,0 +1,94 @@
+import type { City, Frequency, House } from '../model'
+import { HOUSE_H, HOUSE_STYLES, HOUSE_W } from '../sprites/houses'
+import { houseSprite } from '../sprites/image'
+import { el } from './dom'
+import { errorText, frequencyField, nameField, themeField } from './fields'
+
+/** Shows a dialog and waits until it is closed. Resolves to true if it was confirmed. */
+export function show(dialog: HTMLDialogElement): Promise<boolean> {
+  document.body.append(dialog)
+  dialog.showModal()
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      dialog.remove()
+      resolve(dialog.returnValue === 'done')
+    })
+  })
+}
+
+let nextId = 0
+
+export function titled(title: string): HTMLDialogElement {
+  const id = `dialog-title-${nextId++}`
+  return el('dialog', { attrs: { 'aria-labelledby': id } }, el('h2', { id }, title))
+}
+
+export interface HouseValues {
+  name: string
+  style: number
+  themeId: string | null
+  frequency: Frequency
+}
+
+/** Without a house the dialog builds a new one. `submit` may throw a ChangeError. */
+export function houseDialog(city: City, house: House | null, submit: (values: HouseValues) => void): Promise<boolean> {
+  const dialog = titled(house ? 'Edit house' : 'Build a house')
+  const name = nameField('Name', house?.name ?? '')
+  const theme = themeField(city.themes, house ? house.themeId : (city.themes[0]?.id ?? null))
+  const frequency = frequencyField('How often?', 'daily')
+  const error = errorText()
+
+  const styles = HOUSE_STYLES.map((style, i) => {
+    const input = el('input', { type: 'radio', name: 'style', value: String(i), checked: i === (house?.style ?? 0) })
+    const image = el('img', { src: houseSprite(i).url, width: HOUSE_W, height: HOUSE_H, alt: '' })
+    return { input, element: el('label', { className: 'style-option' }, input, image, style.name) }
+  })
+
+  const form = el(
+    'form',
+    {
+      noValidate: true,
+      onsubmit: (event: SubmitEvent) => {
+        event.preventDefault()
+        const style = Math.max(0, styles.findIndex((s) => s.input.checked))
+        const ok = error.attempt(() => submit({ name: name.input.value, style, themeId: theme.value(), frequency: frequency.value() }))
+        if (ok) dialog.close('done')
+        else name.input.focus()
+      },
+    },
+    name.element,
+    el('fieldset', { className: 'styles' }, el('legend', {}, 'Style'), ...styles.map((s) => s.element)),
+    theme.element,
+  )
+  if (!house) {
+    form.append(
+      frequency.element,
+      el('p', { className: 'hint' }, 'The house starts with one task of the same name. You can add more tasks later.'),
+    )
+  }
+  form.append(
+    error.element,
+    el(
+      'div',
+      { className: 'actions' },
+      el('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'),
+      el('button', { type: 'submit', className: 'primary' }, house ? 'Save' : 'Build'),
+    ),
+  )
+  dialog.append(form)
+  return show(dialog)
+}
+
+export function confirmDialog(title: string, message: string, action: string): Promise<boolean> {
+  const dialog = titled(title)
+  dialog.append(
+    el('p', {}, message),
+    el(
+      'div',
+      { className: 'actions' },
+      el('button', { type: 'button', onclick: () => dialog.close() }, 'Cancel'),
+      el('button', { type: 'button', className: 'danger', onclick: () => dialog.close('done') }, action),
+    ),
+  )
+  return show(dialog)
+}

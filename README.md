@@ -1,0 +1,73 @@
+# littleCity
+
+An isometric pixel city in the browser. Each house stands for a recurring daily or weekly task, or a group of them, and each theme is a district.
+
+![A small isometric city with lit windows and people in the streets](docs/screenshot.png)
+
+You can build up to 10 houses with 1 to 8 tasks each, edit and delete them, and zoom the city.
+
+## Themes
+
+Each theme is a district with its own name and ground colour. A city can have up to 6 themes, and their names must differ. New cities start with Work, Free time and Health; "Themes" in the toolbar adds, renames, recolours and deletes them.
+
+Choose a house's theme when you build it, or later in its panel. Houses without a theme stand in "Unassigned", a district that appears only while it has houses. Deleting a theme moves its houses there, with all their tasks.
+
+## Daily and weekly progress
+
+Tick a task in a house's panel when it is done. Each finished task lights more of the house's 8 windows, and the house is fully lit only when all its tasks are done. Unticking a task turns its lights off again.
+
+Daily tasks reset at midnight, weekly tasks at midnight before Monday, both in the device's local time. An open page updates by itself. Nothing has to run for this: a task stores the start date of the day or week in which it was finished, and counts as done only while that period lasts. Changing how often a task repeats clears its tick.
+
+## Storage and its limits
+
+The city is saved in the browser's `localStorage` under the key `littlecity.v1`. There is no account and no server.
+
+- It exists only in this browser on this device. Clearing the website data deletes it.
+- Other open tabs show changes right away.
+- Data that cannot be read is copied to `littlecity.backup.<time in seconds>`, and a new city is started.
+- If saving fails, a message appears. The city keeps working, but changes are lost when the page closes.
+
+## Setup
+
+Requires a current Node.js version (developed with Node 26).
+
+```sh
+npm install
+npx playwright install chromium   # only needed for the end-to-end tests
+npm run dev
+```
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | Unit tests (Vitest) |
+| `npm run test:e2e` | Browser tests (Playwright) against a fresh build |
+| `npm run build` | Static files in `dist/` |
+| `npm run preview` | Serves `dist/` locally |
+
+## Serving the built files
+
+`npm run build` writes a complete static site to `dist/`. Copy the contents of that folder to any web host; a subfolder works too. No server code is needed.
+
+Opening `dist/index.html` directly from disk does not work, because browsers load the script only over HTTP. To try the build locally, use `npm run preview`.
+
+Each web address has its own saved city, so moving the site to another address starts with an empty one.
+
+## Structure
+
+- `src/model.ts` - data types, limits and all changes to the city
+- `src/periods.ts` - days and weeks, and whether a task is done
+- `src/storage.ts` - loads, checks, backs up and saves the city
+- `src/layout.ts` - places districts, plots and streets on a tile grid; converts tiles to screen positions and depth
+- `src/walkers.ts` - random routes along the streets
+- `src/sprites/` - draws houses, ground and humans as plain pixel buffers; `image.ts` turns them into images
+- `src/views/` - city, humans, panel, dialogs, messages and toolbar
+- `src/main.ts` - connects state, storage and views
+- `tests/unit/`, `tests/e2e/`
+
+There is no UI framework and there are no runtime dependencies. Everything outside `views/`, `main.ts` and `sprites/image.ts` works without a browser.
+
+House images ignore the pointer. A button clipped to the house's outline takes clicks and keyboard focus, so transparent sprite corners never block the house behind. Humans ignore the pointer and are hidden from screen readers. They stand still if the system asks for reduced motion, and pause while the page is hidden.
