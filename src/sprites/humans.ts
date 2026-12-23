@@ -1,11 +1,9 @@
 import type { Direction } from '../walkers'
-import { type Color, type PixelBuffer, createBuffer, isOpaque, setPixel } from './buffer'
+import { type Color, type PixelBuffer, addOutline, createBuffer, setPixel } from './buffer'
 
 /** Size of one picture, including a dark outline of one pixel. */
 export const HUMAN_W = 10
 export const HUMAN_H = 15
-
-const INK = 0x2a2740
 
 /** Rows of the sheet. */
 export const HUMAN_DIRECTIONS: readonly Direction[] = ['+x', '+y', '-x', '-y']
@@ -29,6 +27,9 @@ export const HUMAN_VARIANTS: readonly Palette[] = [
   { h: 0x5a3426, s: 0xf0bf98, c: 0xf2c14e, d: 0xcf9a35, p: 0x3f5f9e, q: 0x314a7d },
   { h: 0x24202e, s: 0x9a6243, c: 0xe8594f, d: 0xb9413d, p: 0xe6dfd0, q: 0xbfb6a6 },
   { h: 0xe0a44a, s: 0xf6d2b3, c: 0x58c4b4, d: 0x3b978c, p: 0x6a4a86, q: 0x523868 },
+  { h: 0xb8b4c4, s: 0xe3a981, c: 0x8f6fc7, d: 0x7055a3, p: 0x4a4766, q: 0x393650 },
+  { h: 0x3a2320, s: 0x74452f, c: 0xf4efe2, d: 0xcbc4b2, p: 0x3d8a5f, q: 0x2e6b49 },
+  { h: 0xa8482f, s: 0xf6d2b3, c: 0x5b8dd9, d: 0x436cad, p: 0x8a5a3c, q: 0x6d452d },
 ]
 
 /** One sheet per variant: a row for each direction, a column for each step of the walk cycle. */
@@ -52,14 +53,6 @@ export function drawHumanSheet(variant: number): PixelBuffer {
     })
   })
 
-  const outline: [number, number][] = []
-  for (let y = 0; y < sheet.height; y++) {
-    for (let x = 0; x < sheet.width; x++) {
-      if (isOpaque(sheet, x, y)) continue
-      const near = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const
-      if (near.some(([dx, dy]) => isOpaque(sheet, x + dx, y + dy))) outline.push([x, y])
-    }
-  }
-  for (const [x, y] of outline) setPixel(sheet, x, y, INK)
+  addOutline(sheet)
   return sheet
 }

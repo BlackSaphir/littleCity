@@ -1,6 +1,9 @@
 import { type Layout, type Point, TILE_W, isStreet } from './layout'
 
-export const WALKER_COUNT = 4
+/** Street tiles for each human. More would look crowded long before it became slow. */
+const TILES_PER_WALKER = 6
+const MIN_WALKERS = 2
+export const MAX_WALKERS = 16
 export const WALK_FRAMES = 4
 
 /** Art pixels a human moves sideways while crossing one tile. */
@@ -49,32 +52,45 @@ function exits(layout: Layout, tile: Point): Direction[] {
 
 const isOpposite = (a: Direction, b: Direction) => a[1] === b[1] && a[0] !== b[0]
 
+function streetTiles(layout: Layout): Point[] {
+  const tiles: Point[] = []
+  for (let y = 0; y < layout.height; y++) {
+    for (let x = 0; x < layout.width; x++) if (isStreet(layout, x, y)) tiles.push({ x, y })
+  }
+  return tiles
+}
+
+/** A larger town has more humans; one without streets has none. */
+export function walkerCount(layout: Layout): number {
+  const tiles = streetTiles(layout).length
+  if (tiles === 0) return 0
+  return Math.min(MAX_WALKERS, Math.max(MIN_WALKERS, Math.round(tiles / TILES_PER_WALKER)))
+}
+
 /** Humans who choose random routes along the streets. */
-export function createWalkers(count = WALKER_COUNT, random: () => number = Math.random) {
+export function createWalkers(
+  countFor: (layout: Layout) => number = walkerCount,
+  random: () => number = Math.random,
+  [slowest, fastest]: readonly [number, number] = [0.65, 1],
+) {
   const walkers: Walker[] = []
   let layout: Layout | null = null
 
   const pick = <T>(items: T[]): T => items[Math.floor(random() * items.length)]
 
-  function streets(next: Layout): Point[] {
-    const tiles: Point[] = []
-    for (let y = 0; y < next.height; y++) {
-      for (let x = 0; x < next.width; x++) if (isStreet(next, x, y)) tiles.push({ x, y })
-    }
-    return tiles
-  }
-
   return {
     walkers: walkers as readonly Walker[],
 
-    /** Keeps everyone who is still on a street and puts the others on the nearest one. */
+    /** Keeps everyone who is still on a street and puts the others on the nearest one. Then fits their number. */
     setLayout(next: Layout): void {
       layout = next
-      const tiles = streets(next)
+      const tiles = streetTiles(next)
       if (tiles.length === 0) {
         walkers.length = 0
         return
       }
+      const count = countFor(next)
+      walkers.length = Math.min(walkers.length, count)
       for (const walker of walkers) {
         const { tile, direction } = walker
         const target = { x: tile.x + MOVES[direction].x, y: tile.y + MOVES[direction].y }
@@ -86,7 +102,7 @@ export function createWalkers(count = WALKER_COUNT, random: () => number = Math.
       }
       while (walkers.length < count) {
         const tile = pick(tiles)
-        walkers.push({ tile, direction: pick(exits(next, tile)), progress: 0, speed: 0.65 + random() * 0.35, walked: 0 })
+        walkers.push({ tile, direction: pick(exits(next, tile)), progress: 0, speed: slowest + random() * (fastest - slowest), walked: 0 })
       }
     },
 
