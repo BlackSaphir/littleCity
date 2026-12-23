@@ -1,5 +1,7 @@
 # littleCity
 
+**[Open the site](https://blacksaphir.github.io/littleCity/)**
+
 An isometric pixel city in the browser. Each house stands for a recurring daily or weekly task, or a group of them, and each theme is a district.
 
 ![A small isometric city with lit windows and people in the streets](docs/screenshot.png)
@@ -61,6 +63,8 @@ git config hooks.privateEmail you@example.com
 ## Serving the built files
 
 `npm run build` writes a complete static site to `dist/`. Copy the contents of that folder to any web host; a subfolder works too. No server code is needed.
+
+Every push to `main` publishes the site to GitHub Pages with `.github/workflows/pages.yml`, if the type check, unit tests and build succeed.
 
 Opening `dist/index.html` directly from disk does not work, because browsers load the script only over HTTP. To try the build locally, use `npm run preview`.
 
