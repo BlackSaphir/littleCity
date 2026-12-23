@@ -48,9 +48,15 @@ npm run dev
 | `npm run build` | Static files in `dist/` |
 | `npm run preview` | Serves `dist/` locally |
 
-## Secret scanning
+## Checks before commits and pushes
 
 Git hooks in `.githooks/` run [gitleaks](https://gitleaks.io/) on the staged changes before every commit, and on all new commits before every push. If it finds a secret, or is not installed, the commit or push stops. Install it with `brew install gitleaks`; `npm install` switches the hooks on.
+
+A push also stops if the author or committer of a new commit does not use a GitHub noreply address. To search commit messages and changes for your private address as well, store it in your clone; it is not pushed:
+
+```sh
+git config hooks.privateEmail you@example.com
+```
 
 ## Serving the built files
 

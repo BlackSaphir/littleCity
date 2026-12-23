@@ -1,12 +1,33 @@
 #!/bin/sh
-# Stops a push if any commit that the remote does not have yet contains a secret.
+# Stops a push if any commit that the remote does not have yet contains a
+# secret or a private email address.
 if ! command -v gitleaks >/dev/null 2>&1; then
   echo "Push stopped: gitleaks is not installed (brew install gitleaks)." >&2
   exit 1
 fi
 remote=$1
+# Optional and only stored in this clone, so the address itself is never pushed.
+private=$(git config --get hooks.privateEmail)
+
 while read -r _ local_sha _ _; do
   # All zeros means that a branch is being deleted.
   case $local_sha in *[!0]*) ;; *) continue ;; esac
   gitleaks git --redact --verbose --no-banner --log-opts="$local_sha --not --remotes=$remote" </dev/null || exit 1
+
+  commits=$(git rev-list "$local_sha" --not --remotes="$remote") || exit 1
+  for commit in $commits; do
+    for email in $(git show -s --format='%ae %ce' "$commit"); do
+      case $email in
+        *@users.noreply.github.com | noreply@github.com) ;;
+        *)
+          echo "Push stopped: the author or committer of $commit does not use a GitHub noreply address." >&2
+          exit 1
+          ;;
+      esac
+    done
+    if [ -n "$private" ] && git show -m --text --format='%an %cn %B' "$commit" | LC_ALL=C grep -qiF -e "$private"; then
+      echo "Push stopped: the message or changes of $commit contain your private email address." >&2
+      exit 1
+    fi
+  done
 done
