@@ -9,7 +9,12 @@ export interface ToolbarView {
   focusAddHouse(): void
 }
 
-export function createToolbarView(onAddHouse: () => void, onThemes: () => void, onZoom: (zoom: Zoom) => void): ToolbarView {
+export function createToolbarView(
+  onAddHouse: () => void,
+  onThemes: () => void,
+  onBackup: () => void,
+  onZoom: (zoom: Zoom) => void,
+): ToolbarView {
   const addHouse = el(
     'button',
     { type: 'button', className: 'primary', onclick: onAddHouse, attrs: { 'aria-describedby': 'house-limit' } },
@@ -25,6 +30,7 @@ export function createToolbarView(onAddHouse: () => void, onThemes: () => void, 
     el('h1', {}, 'littleCity'),
     addHouse,
     el('button', { type: 'button', onclick: onThemes }, 'Themes'),
+    el('button', { type: 'button', onclick: onBackup }, 'Backup'),
     limit,
     el('div', { className: 'zoom', attrs: { role: 'group', 'aria-label': 'Zoom' } }, ...zooms),
   )

@@ -20,11 +20,17 @@ Tick a task in a house's panel when it is done. Each finished task lights more o
 
 Daily tasks reset at midnight, weekly tasks at midnight before Monday, both in the device's local time. An open page updates by itself. Nothing has to run for this: a task stores the start date of the day or week in which it was finished, and counts as done only while that period lasts. Changing how often a task repeats clears its tick.
 
+## Backup
+
+"Backup" in the toolbar exports the city as a file, `littlecity-<date>.json`, and imports such a file again, also on another device. An import replaces the whole city, after asking; the two are not merged. A file that is damaged or not a littleCity backup changes nothing.
+
+The file is plain text and contains the names of all houses, tasks and themes. It has the same format as the saved data.
+
 ## Storage and its limits
 
 The city is saved in the browser's `localStorage` under the key `littlecity.v1`. There is no account and no server.
 
-- It exists only in this browser on this device. Clearing the website data deletes it.
+- It exists only in this browser on this device. Clearing the website data deletes it, so export a backup now and then.
 - Other open tabs show changes right away.
 - Data that cannot be read is copied to `littlecity.backup.<time in seconds>`, and a new city is started.
 - If saving fails, a message appears. The city keeps working, but changes are lost when the page closes.
@@ -68,7 +74,7 @@ Every push to `main` publishes the site to GitHub Pages with `.github/workflows/
 
 Opening `dist/index.html` directly from disk does not work, because browsers load the script only over HTTP. To try the build locally, use `npm run preview`.
 
-Each web address has its own saved city, so moving the site to another address starts with an empty one.
+Each web address has its own saved city, so moving the site to another address starts with an empty one. Use an export to take a city along.
 
 ## Structure
 
@@ -78,7 +84,7 @@ Each web address has its own saved city, so moving the site to another address s
 - `src/layout.ts` - places districts, plots and streets on a tile grid; converts tiles to screen positions and depth
 - `src/walkers.ts` - random routes along the streets
 - `src/sprites/` - draws houses, ground and humans as plain pixel buffers; `image.ts` turns them into images
-- `src/views/` - city, humans, panel, dialogs, messages and toolbar
+- `src/views/` - city, humans, panel, dialogs, backup files, messages and toolbar
 - `src/main.ts` - connects state, storage and views
 - `tests/unit/`, `tests/e2e/`
 

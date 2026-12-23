@@ -13,9 +13,11 @@ import {
   editTask,
   editTheme,
   setTaskDone,
+  startCity,
 } from './model'
 import { nextMidnight, periodKey } from './periods'
 import { STORAGE_KEY, browserStorage, loadCity, saveCity } from './storage'
+import { downloadFile, openBackupDialog } from './views/backup'
 import { type Zoom, createCityView } from './views/city'
 import { confirmDialog, houseDialog } from './views/dialogs'
 import { el } from './views/dom'
@@ -35,7 +37,7 @@ let themesDialog: ThemesDialog | null = null
 
 const cityView = createCityView(select)
 const notices = createNotices()
-const toolbar = createToolbarView(buildHouse, manageThemes, setZoom)
+const toolbar = createToolbarView(buildHouse, manageThemes, manageBackup, setZoom)
 const panel = createPanelView({
   close: closePanel,
   assignTheme: (houseId, themeId) => commit(editHouse(city, houseId, { themeId })),
@@ -155,6 +157,34 @@ async function removeTheme(theme: Theme): Promise<void> {
   if (await confirmDialog('Delete theme?', `"${theme.name}" will be deleted. ${effect}`, 'Delete theme')) {
     commit(deleteTheme(city, theme.id))
   }
+}
+
+async function manageBackup(): Promise<void> {
+  await openBackupDialog({ exportCity, importCity })
+}
+
+function exportCity(): void {
+  downloadFile(`littlecity-${periodKey('daily', new Date())}.json`, JSON.stringify(city, null, 2))
+}
+
+async function importCity(imported: City): Promise<boolean> {
+  // A new city holds nothing that could be lost.
+  if (JSON.stringify(city) !== JSON.stringify(startCity())) {
+    const confirmed = await confirmDialog(
+      'Replace your city?',
+      `Your city (${contents(city)}) will be replaced by the one from the file (${contents(imported)}). This cannot be undone.`,
+      'Replace city',
+    )
+    if (!confirmed) return false
+  }
+  selectedId = null
+  commit(imported)
+  return true
+}
+
+function contents({ houses, themes }: City): string {
+  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+  return `${count(houses.length, 'house')}, ${count(themes.length, 'theme')}`
 }
 
 function setZoom(zoom: Zoom): void {
