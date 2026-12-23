@@ -48,6 +48,10 @@ npm run dev
 | `npm run build` | Static files in `dist/` |
 | `npm run preview` | Serves `dist/` locally |
 
+## Secret scanning
+
+Git hooks in `.githooks/` run [gitleaks](https://gitleaks.io/) on the staged changes before every commit, and on all new commits before every push. If it finds a secret, or is not installed, the commit or push stops. Install it with `brew install gitleaks`; `npm install` switches the hooks on.
+
 ## Serving the built files
 
 `npm run build` writes a complete static site to `dist/`. Copy the contents of that folder to any web host; a subfolder works too. No server code is needed.

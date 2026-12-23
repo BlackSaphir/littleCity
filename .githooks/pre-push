@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stops a push if any commit that the remote does not have yet contains a secret.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "Push stopped: gitleaks is not installed (brew install gitleaks)." >&2
+  exit 1
+fi
+remote=$1
+while read -r _ local_sha _ _; do
+  # All zeros means that a branch is being deleted.
+  case $local_sha in *[!0]*) ;; *) continue ;; esac
+  gitleaks git --redact --verbose --no-banner --log-opts="$local_sha --not --remotes=$remote" </dev/null || exit 1
+done
