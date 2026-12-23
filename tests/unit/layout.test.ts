@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PLOT_TILES, depthOf, districtAt, isStreet, layoutCity, plotCentre, toScreen } from '../../src/layout'
 import type { City, House } from '../../src/model'
+import { isOpaque } from '../../src/sprites/buffer'
+import { HOUSE_ANCHOR, HOUSE_H, HOUSE_STYLES, HOUSE_W, drawHouse } from '../../src/sprites/houses'
 
 function cityOf(themeCount: number, houseThemes: (string | null)[]): City {
   return {
@@ -48,6 +50,48 @@ describe.each(cities)('layout with %s', (_, city) => {
         }
       }
     }
+  })
+
+  it('leaves most of every house free to click, whatever stands in front of it', () => {
+    const houses = plots.filter((p) => p.houseId !== null).map((p) => {
+      const centre = plotCentre(p)
+      const at = toScreen(centre.x, centre.y)
+      return { x: at.x - HOUSE_ANCHOR.x, y: at.y - HOUSE_ANCHOR.y, depth: depthOf(centre.x, centre.y) }
+    })
+    const images = HOUSE_STYLES.map((_, style) => drawHouse(style).image)
+    for (const front of images) {
+      for (const back of images) {
+        for (const house of houses) {
+          const nearer = houses.filter((h) => h.depth > house.depth)
+          let [all, free] = [0, 0]
+          for (let y = 0; y < HOUSE_H; y++) {
+            for (let x = 0; x < HOUSE_W; x++) {
+              if (!isOpaque(back, x, y)) continue
+              all++
+              if (!nearer.some((h) => isOpaque(front, house.x + x - h.x, house.y + y - h.y))) free++
+            }
+          }
+          expect(free / all).toBeGreaterThan(0.7)
+        }
+      }
+    }
+  })
+
+  it('keeps trees and ponds off streets, plots and each other', () => {
+    const tiles = [
+      ...layout.trees,
+      ...layout.ponds.flatMap((p) => [0, 1].flatMap((dx) => [0, 1].map((dy) => ({ x: p.x + dx, y: p.y + dy })))),
+    ]
+    expect(new Set(tiles.map((t) => `${t.x},${t.y}`)).size).toBe(tiles.length)
+    for (const { x, y } of tiles) {
+      expect(isStreet(layout, x, y)).toBe(false)
+      expect(plots.some((p) => x >= p.x && x < p.x + PLOT_TILES && y >= p.y && y < p.y + PLOT_TILES)).toBe(false)
+      expect(x >= 0 && y >= 0 && x < layout.width && y < layout.height).toBe(true)
+    }
+  })
+
+  it('has a street in front of every row of houses', () => {
+    for (const plot of plots) expect([2, 3].some((d) => isStreet(layout, plot.x, plot.y + d))).toBe(true)
   })
 
   it('connects all streets', () => {

@@ -314,6 +314,10 @@ dialog .themes {
   left: 0;
 }
 
+.tree {
+  position: absolute;
+}
+
 .walker {
   position: absolute;
   width: 10px;

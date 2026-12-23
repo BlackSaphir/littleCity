@@ -23,7 +23,7 @@ async function nearestDistrict(page: Page, id: string): Promise<string> {
 }
 
 test('a house moves to its new district and stays there after a reload', async ({ page }) => {
-  // The newest house of a district on the right stands next to the district's label.
+  // Labels stand at the outer edge of the city, next to the oldest house of their district.
   expect(await nearestDistrict(page, 'cooking')).not.toBe('Free time')
   const before = await page.locator('[data-house-id="cooking"]').boundingBox()
   await house(page, 'Cooking').click()

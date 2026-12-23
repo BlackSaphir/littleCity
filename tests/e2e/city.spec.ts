@@ -99,7 +99,7 @@ test('district labels do not overlap and keep their size', async ({ page }) => {
 test('each district label is next to one of its houses', async ({ page }) => {
   for (const zoom of [1, 2, 3]) {
     await page.getByRole('button', { name: `Zoom ${zoom}x` }).click()
-    for (const [theme, id] of [['Work', 'inbox'], ['Health', 'gym'], ['Free time', 'guitar']]) {
+    for (const [theme, id] of [['Work', 'inbox'], ['Health', 'gym'], ['Free time', 'friends']]) {
       const label = (await page.locator('.district-label', { hasText: theme }).boundingBox())!
       const box = (await page.locator(`[data-house-id="${id}"]`).boundingBox())!
       const gapX = Math.max(box.x - (label.x + label.width), label.x - (box.x + box.width))
@@ -109,9 +109,9 @@ test('each district label is next to one of its houses', async ({ page }) => {
   }
 })
 
-test('the default zoom depends on the screen width', async ({ page }) => {
+test('the default zoom is 2x on every screen', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Zoom 2x' })).toHaveAttribute('aria-pressed', 'true')
   await page.setViewportSize({ width: 390, height: 800 })
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Zoom 1x' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Zoom 2x' })).toHaveAttribute('aria-pressed', 'true')
 })
