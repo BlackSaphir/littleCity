@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layoutCity } from '../../src/layout'
+import { layoutCity, toScreen } from '../../src/layout'
 import { getPixel, isOpaque, polygonPixels } from '../../src/sprites/buffer'
 import { drawGround } from '../../src/sprites/ground'
 import { HOUSE_H, HOUSE_STYLES, HOUSE_W, WINDOWS_PER_HOUSE, drawHouse, litWindows } from '../../src/sprites/houses'
@@ -74,4 +74,42 @@ it('draws the ground without a browser', () => {
   expect(ground.width).toBe((layout.width + layout.height) * 16)
   expect(isOpaque(ground, layout.height * 16, 4)).toBe(true)
   expect(isOpaque(ground, 0, 0)).toBe(false)
+})
+
+describe('streets', () => {
+  /** The most common colour in a part of a tile, because the asphalt is slightly speckled. */
+  const colorOf = (themeColors: [string, string], x0: number, y0: number, x1: number, y1: number) => {
+    const city = sampleCity()
+    city.themes[0].color = themeColors[0]
+    city.themes[2].color = themeColors[1]
+    const layout = layoutCity(city)
+    const ground = drawGround(layout)
+    const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => {
+      const at = toScreen(x, y)
+      return [layout.height * 16 + at.x, at.y] as const
+    })
+    const counts = new Map<number, number>()
+    for (const [x, y] of polygonPixels(corners)) {
+      const color = getPixel(ground, x, y)
+      counts.set(color, (counts.get(color) ?? 0) + 1)
+    }
+    return [...counts].sort((a, b) => b[1] - a[1])[0][0]
+  }
+  // Work lies behind Health; the street between them runs along y = 3.
+  const asphalt = [1, 3.28, 2, 3.42] as const
+  const pavementOfWork = [1, 3, 2, 3.18] as const
+  const pavementOfHealth = [1, 3.82, 2, 4] as const
+
+  it('have the same asphalt in every district', () => {
+    expect(colorOf(['#ff0000', '#0000ff'], ...asphalt)).toBe(colorOf(['#00ff00', '#ffff00'], ...asphalt))
+  })
+
+  it('have pavements in the colour of the district beside them', () => {
+    const work = (a: string, b: string) => colorOf([a, b], ...pavementOfWork)
+    const health = (a: string, b: string) => colorOf([a, b], ...pavementOfHealth)
+    expect(work('#ff0000', '#0000ff')).toBe(work('#ff0000', '#00ff00'))
+    expect(work('#ff0000', '#0000ff')).not.toBe(work('#00ff00', '#0000ff'))
+    expect(health('#ff0000', '#0000ff')).toBe(health('#00ff00', '#0000ff'))
+    expect(health('#ff0000', '#0000ff')).not.toBe(health('#ff0000', '#00ff00'))
+  })
 })

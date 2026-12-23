@@ -10,7 +10,7 @@ You can build up to 10 houses with 1 to 8 tasks each, edit and delete them, and 
 
 ## Themes
 
-Each theme is a district with its own name and ground colour. A city can have up to 6 themes, and their names must differ. New cities start with Work, Free time and Health; "Themes" in the toolbar adds, renames, recolours and deletes them.
+Each theme is a district with its own name and colour, which shows on its grass and pavements. Its houses stand along side streets off a bending main street, with gardens, trees and ponds between them. The town plan is worked out from the houses and themes, and changes with them. A city can have up to 6 themes, and their names must differ. New cities start with Work, Free time and Health; "Themes" in the toolbar adds, renames, recolours and deletes them.
 
 Choose a house's theme when you build it, or later in its panel. Houses without a theme stand in "Unassigned", a district that appears only while it has houses. Deleting a theme moves its houses there, with all their tasks.
 
@@ -81,9 +81,9 @@ Each web address has its own saved city, so moving the site to another address s
 - `src/model.ts` - data types, limits and all changes to the city
 - `src/periods.ts` - days and weeks, and whether a task is done
 - `src/storage.ts` - loads, checks, backs up and saves the city
-- `src/layout.ts` - places districts, plots and streets on a tile grid; converts tiles to screen positions and depth
+- `src/layout.ts` - plans the town: districts, plots, streets, trees and ponds; converts tiles to screen positions and depth
 - `src/walkers.ts` - random routes along the streets
-- `src/sprites/` - draws houses, ground and humans as plain pixel buffers; `image.ts` turns them into images
+- `src/sprites/` - draws houses, trees, ground and humans as plain pixel buffers; `image.ts` turns them into images
 - `src/views/` - city, humans, panel, dialogs, backup files, messages and toolbar
 - `src/main.ts` - connects state, storage and views
 - `tests/unit/`, `tests/e2e/`

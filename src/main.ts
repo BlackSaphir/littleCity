@@ -229,6 +229,6 @@ window.addEventListener('pageshow', (event) => {
 })
 
 load()
-setZoom(matchMedia('(max-width: 700px)').matches ? 1 : 2)
+setZoom(2)
 render()
 watchDay()

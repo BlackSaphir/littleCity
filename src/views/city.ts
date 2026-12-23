@@ -1,10 +1,11 @@
-import { type Layout, TILE_H, TILE_W, depthOf, layoutCity, plotCentre, toScreen } from '../layout'
+import { type Layout, PLOT_TILES, TILE_H, TILE_W, depthOf, layoutCity, plotCentre, toScreen } from '../layout'
 import type { City, House } from '../model'
 import { SOIL_H, drawGround } from '../sprites/ground'
 import { isDone } from '../periods'
 import { HOUSE_ANCHOR, HOUSE_H, HOUSE_W, litWindows } from '../sprites/houses'
 import { houseSprite, toDataUrl } from '../sprites/image'
 import { el, svg } from './dom'
+import { TREE_H, TREE_VARIANTS, TREE_W, drawTree } from '../sprites/trees'
 import { createWalkersView } from './walkers'
 
 export type Zoom = 1 | 2 | 3
@@ -43,6 +44,7 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
 
   const walkers = createWalkersView(world)
   const houses = new Map<string, HouseElements>()
+  let trees: HTMLElement[] = []
   let layout: Layout | null = null
   let layoutKey = ''
   let zoom: Zoom = 1
@@ -99,6 +101,18 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
       wrapper.style.zIndex = String(depthOf(centre.x, centre.y))
     }
 
+    for (const tree of trees) tree.remove()
+    trees = next.trees.map(({ x, y }) => {
+      const at = toScreen(x + 0.5, y + 0.5)
+      const src = treeUrls()[(x * 3 + y) % TREE_VARIANTS]
+      const tree = el('img', { className: 'tree', src, alt: '', draggable: false, width: TREE_W, height: TREE_H })
+      tree.style.left = `${originX + at.x - TREE_W / 2}px`
+      tree.style.top = `${HEADROOM + at.y - TREE_H + 3}px`
+      tree.style.zIndex = String(depthOf(x + 0.5, y + 0.5))
+      return tree
+    })
+    world.append(...trees)
+
     walkers.setLayout(next, { x: originX, y: HEADROOM })
 
     labels.replaceChildren(
@@ -119,11 +133,12 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     next.districts.forEach((district, i) => {
       const label = labels.children[i] as HTMLElement
       const left = district.column === 0
+      const first = district.plots[0]
       // Left: outside the back edge, clear of the windows of a tall house in the next district.
-      // Right: on the front street, just below the wall of the outermost house.
+      // Right: in front, just below the wall of the outermost house.
       const edge = left
-        ? toScreen(district.x, district.y + 1)
-        : toScreen(district.x + district.width - 1, district.y + 2.5)
+        ? toScreen(first.x - 1, first.y)
+        : toScreen(first.x + PLOT_TILES, first.y + 1.5)
       const x = (originX + edge.x) * zoom
       const y = (HEADROOM + edge.y) * zoom
       const labelX = Math.round(left ? x - LABEL_GAP * zoom - label.offsetWidth : x + STREET_LABEL_GAP * zoom)
@@ -193,4 +208,9 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
 
     reveal,
   }
+}
+
+let urls: string[] | null = null
+function treeUrls(): string[] {
+  return (urls ??= Array.from({ length: TREE_VARIANTS }, (_, i) => toDataUrl(drawTree(i))))
 }
