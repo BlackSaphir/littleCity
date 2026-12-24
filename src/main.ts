@@ -56,7 +56,7 @@ const welcome = el(
   el('button', { type: 'button', className: 'primary', onclick: buildHouse }, 'Build a house'),
 )
 
-document.querySelector('#app')!.append(notices.element, cityView.element, welcome, panel.element, toolbar.element)
+document.querySelector('#app')!.append(notices.element, cityView.element, cityView.sky, welcome, panel.element, toolbar.element)
 
 function load(): void {
   const loaded = loadCity(storage)

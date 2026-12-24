@@ -6,6 +6,10 @@ import { HOUSE_ANCHOR, HOUSE_H, HOUSE_W, litWindows } from '../sprites/houses'
 import { houseSprite, toDataUrl } from '../sprites/image'
 import { el, svg } from './dom'
 import { TREE_H, TREE_VARIANTS, TREE_W, drawTree } from '../sprites/trees'
+import { createDucksView } from './ducks'
+import { createPetsView } from './pets'
+import { createSkyView } from './sky'
+import { animate } from './animation'
 import { createWalkersView } from './walkers'
 
 export type Zoom = 1 | 2 | 3
@@ -21,6 +25,8 @@ const STREET_LABEL_GAP = 2
 
 export interface CityView {
   element: HTMLElement
+  /** Lies over the visible part of the city. */
+  sky: HTMLElement
   update(city: City, selectedId: string | null, now: Date): void
   setZoom(zoom: Zoom): void
   focusHouse(id: string): void
@@ -43,6 +49,10 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
   const element = el('main', { className: 'viewport', attrs: { 'aria-label': 'City' } }, stage)
 
   const walkers = createWalkersView(world)
+  const pets = createPetsView(world)
+  const ducks = createDucksView(world)
+  const sky = createSkyView(element)
+  const animation = animate([walkers, pets, ducks, sky])
   const houses = new Map<string, HouseElements>()
   let trees: HTMLElement[] = []
   let layout: Layout | null = null
@@ -113,7 +123,11 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     })
     world.append(...trees)
 
-    walkers.setLayout(next, { x: originX, y: HEADROOM })
+    const origin = { x: originX, y: HEADROOM }
+    walkers.setLayout(next, origin)
+    pets.setLayout(next, origin)
+    ducks.setLayout(next, origin)
+    animation.refresh()
 
     labels.replaceChildren(
       ...next.districts.map((district) => {
@@ -169,6 +183,7 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
 
   return {
     element,
+    sky: sky.element,
 
     update(city, selectedId, now) {
       const ids = new Set(city.houses.map((house) => house.id))
@@ -196,6 +211,7 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
       const centreX = (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth
       const centreY = (element.scrollTop + element.clientHeight / 2) / element.scrollHeight
       zoom = next
+      sky.setZoom(next)
       if (!layout) return
       placeLabels(layout)
       element.scrollLeft = centreX * element.scrollWidth - element.clientWidth / 2

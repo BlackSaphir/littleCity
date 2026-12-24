@@ -10,9 +10,9 @@ test.beforeEach(async ({ page }) => {
   await seed(page, sampleCity())
 })
 
-test('4 humans walk, and pause while the page is hidden', async ({ page }) => {
+test('8 humans walk, and pause while the page is hidden', async ({ page }) => {
   await page.goto('/')
-  await expect(walkers(page)).toHaveCount(4)
+  await expect(walkers(page)).toHaveCount(8)
   const before = await positions(page)
   await expect.poll(() => positions(page)).not.toEqual(before)
 
@@ -34,7 +34,7 @@ test('4 humans walk, and pause while the page is hidden', async ({ page }) => {
 test('humans stand still when reduced motion is set', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(walkers(page)).toHaveCount(4)
+  await expect(walkers(page)).toHaveCount(8)
   await expect(walkers(page).first()).toBeVisible()
   const before = await positions(page)
   await page.waitForTimeout(700)

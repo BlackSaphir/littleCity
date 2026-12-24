@@ -326,6 +326,50 @@ dialog .themes {
   pointer-events: none;
 }
 
+.pet {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.duck {
+  position: absolute;
+  width: 11px;
+  height: 8px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.sparkle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  image-rendering: pixelated;
+}
+
+.sky {
+  grid-area: city;
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-pixels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.bird {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 11px;
+  height: 10px;
+  image-rendering: pixelated;
+}
+
 .house {
   position: absolute;
   width: 64px;

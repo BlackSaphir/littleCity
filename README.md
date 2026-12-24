@@ -82,12 +82,15 @@ Each web address has its own saved city, so moving the site to another address s
 - `src/periods.ts` - days and weeks, and whether a task is done
 - `src/storage.ts` - loads, checks, backs up and saves the city
 - `src/layout.ts` - plans the town: districts, plots, streets, trees and ponds; converts tiles to screen positions and depth
-- `src/walkers.ts` - random routes along the streets
-- `src/sprites/` - draws houses, trees, ground and humans as plain pixel buffers; `image.ts` turns them into images
-- `src/views/` - city, humans, panel, dialogs, backup files, messages and toolbar
+- `src/walkers.ts` - how many humans the town has, and their random routes along the streets
+- `src/pets.ts` - a cat and a dog that roam the streets
+- `src/birds.ts` - flocks that cross the sky now and then
+- `src/ducks.ts` - ducks that swim on the ponds, and a golden one that moves from pond to pond
+- `src/sprites/` - draws houses, trees, ground, humans and animals as plain pixel buffers; `image.ts` turns them into images
+- `src/views/` - city, humans, pets, ducks, sky, animation loop, panel, dialogs, backup files, messages and toolbar
 - `src/main.ts` - connects state, storage and views
 - `tests/unit/`, `tests/e2e/`
 
 There is no UI framework and there are no runtime dependencies. Everything outside `views/`, `main.ts` and `sprites/image.ts` works without a browser.
 
-House images ignore the pointer. A button clipped to the house's outline takes clicks and keyboard focus, so transparent sprite corners never block the house behind. Humans ignore the pointer and are hidden from screen readers. They stand still if the system asks for reduced motion, and pause while the page is hidden.
+House images ignore the pointer. A button clipped to the house's outline takes clicks and keyboard focus, so transparent sprite corners never block the house behind. Humans and animals ignore the pointer and are hidden from screen readers. If the system asks for reduced motion, humans, pets and ducks keep still and no birds fly. Everything pauses while the page is hidden.

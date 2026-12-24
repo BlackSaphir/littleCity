@@ -7,6 +7,8 @@ export interface PixelBuffer {
 
 /** Colours are written as 0xRRGGBB. */
 export type Color = number
+/** Colour of the line around small figures. */
+const INK = 0x2a2740
 export type XY = readonly [x: number, y: number]
 
 export function createBuffer(width: number, height: number): PixelBuffer {
@@ -76,6 +78,42 @@ export function darkenEdge(b: PixelBuffer, color: Color, amount: number): void {
     }
   }
   for (const [x, y] of edge) setPixel(b, x, y, mix(getPixel(b, x, y), color, amount))
+}
+
+/** Draws a line of one pixel around the drawing. */
+export function addOutline(b: PixelBuffer, color: Color = INK): void {
+  const outline: XY[] = []
+  for (let y = 0; y < b.height; y++) {
+    for (let x = 0; x < b.width; x++) {
+      if (isOpaque(b, x, y)) continue
+      if (isOpaque(b, x + 1, y) || isOpaque(b, x - 1, y) || isOpaque(b, x, y + 1) || isOpaque(b, x, y - 1)) {
+        outline.push([x, y])
+      }
+    }
+  }
+  for (const [x, y] of outline) setPixel(b, x, y, color)
+}
+
+/**
+ * Pictures of an animal from the side, one per column, each with an outline. The rows of text look
+ * to the right; the second row of the sheet holds the same pictures mirrored.
+ */
+export function drawSideSheet(pictures: readonly (readonly string[])[], palette: Record<string, Color>): PixelBuffer {
+  const width = pictures[0][0].length + 2
+  const height = pictures[0].length + 2
+  const sheet = createBuffer(width * pictures.length, height * 2)
+  for (const row of [0, 1]) {
+    pictures.forEach((lines, column) => {
+      lines.forEach((line, y) => {
+        ;[...line].forEach((key, x) => {
+          if (key === '.') return
+          setPixel(sheet, column * width + 1 + (row === 0 ? x : line.length - 1 - x), row * height + 1 + y, palette[key])
+        })
+      })
+    })
+  }
+  addOutline(sheet)
+  return sheet
 }
 
 /** Polygon along the left and right edge of the drawing, following the pixel steps. */
