@@ -20,6 +20,10 @@ Tick a task in a house's panel when it is done. Each finished task lights more o
 
 Daily tasks reset at midnight, weekly tasks at midnight before Monday, both in the device's local time. An open page updates by itself. Nothing has to run for this: a task stores the start date of the day or week in which it was finished, and counts as done only while that period lasts. Changing how often a task repeats clears its tick.
 
+## Deleting the city
+
+"Delete city" in the toolbar deletes all houses, tasks and themes, after asking, and starts a new city. It cannot be undone, so export the city first to keep a copy. The button is off while the city is still new.
+
 ## Backup
 
 "Backup" in the toolbar exports the city as a file, `littlecity-<date>.json`, and imports such a file again, also on another device. An import replaces the whole city, after asking; the two are not merged. A file that is damaged or not a littleCity backup changes nothing.

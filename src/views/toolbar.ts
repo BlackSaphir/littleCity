@@ -1,4 +1,4 @@
-import { type City, MAX_HOUSES } from '../model'
+import { type City, MAX_HOUSES, isNewCity } from '../model'
 import { ZOOMS, type Zoom } from './city'
 import { el } from './dom'
 
@@ -13,6 +13,7 @@ export function createToolbarView(
   onAddHouse: () => void,
   onThemes: () => void,
   onBackup: () => void,
+  onDelete: () => void,
   onZoom: (zoom: Zoom) => void,
 ): ToolbarView {
   const addHouse = el(
@@ -20,6 +21,7 @@ export function createToolbarView(
     { type: 'button', className: 'primary', onclick: onAddHouse, attrs: { 'aria-describedby': 'house-limit' } },
     '+ House',
   )
+  const deleteCity = el('button', { type: 'button', onclick: onDelete }, 'Delete city')
   const limit = el('p', { id: 'house-limit', className: 'hint' })
   const zooms = ZOOMS.map((zoom) =>
     el('button', { type: 'button', onclick: () => onZoom(zoom), attrs: { 'aria-label': `Zoom ${zoom}x` } }, `${zoom}x`),
@@ -31,6 +33,7 @@ export function createToolbarView(
     addHouse,
     el('button', { type: 'button', onclick: onThemes }, 'Themes'),
     el('button', { type: 'button', onclick: onBackup }, 'Backup'),
+    deleteCity,
     limit,
     el('div', { className: 'zoom', attrs: { role: 'group', 'aria-label': 'Zoom' } }, ...zooms),
   )
@@ -39,6 +42,7 @@ export function createToolbarView(
     update(city) {
       const full = city.houses.length >= MAX_HOUSES
       addHouse.disabled = full
+      deleteCity.disabled = isNewCity(city)
       limit.textContent = full ? `All ${MAX_HOUSES} plots are taken. Delete a house to build a new one.` : ''
     },
     setZoom(zoom) {
