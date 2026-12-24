@@ -12,6 +12,7 @@ import {
   editHouse,
   editTask,
   editTheme,
+  isNewCity,
   setTaskDone,
   startCity,
 } from './model'
@@ -37,7 +38,7 @@ let themesDialog: ThemesDialog | null = null
 
 const cityView = createCityView(select)
 const notices = createNotices()
-const toolbar = createToolbarView(buildHouse, manageThemes, manageBackup, setZoom)
+const toolbar = createToolbarView(buildHouse, manageThemes, manageBackup, removeCity, setZoom)
 const panel = createPanelView({
   close: closePanel,
   assignTheme: (houseId, themeId) => commit(editHouse(city, houseId, { themeId })),
@@ -168,8 +169,7 @@ function exportCity(): void {
 }
 
 async function importCity(imported: City): Promise<boolean> {
-  // A new city holds nothing that could be lost.
-  if (JSON.stringify(city) !== JSON.stringify(startCity())) {
+  if (!isNewCity(city)) {
     const confirmed = await confirmDialog(
       'Replace your city?',
       `Your city (${contents(city)}) will be replaced by the one from the file (${contents(imported)}). This cannot be undone.`,
@@ -180,6 +180,18 @@ async function importCity(imported: City): Promise<boolean> {
   selectedId = null
   commit(imported)
   return true
+}
+
+async function removeCity(): Promise<void> {
+  const confirmed = await confirmDialog(
+    'Are you sure you want to delete your city?',
+    `Your city (${contents(city)}) and all its tasks will be deleted. This cannot be undone. To keep a copy, export it with "Backup" first.`,
+    'Delete city',
+  )
+  if (!confirmed) return
+  selectedId = null
+  commit(startCity())
+  toolbar.focusAddHouse()
 }
 
 function contents({ houses, themes }: City): string {

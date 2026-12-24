@@ -67,6 +67,11 @@ export function startCity(): City {
   }
 }
 
+/** A new city holds nothing that could be lost. */
+export function isNewCity(city: City): boolean {
+  return JSON.stringify(city) === JSON.stringify(startCity())
+}
+
 /** Does not use crypto.randomUUID, which browsers only offer on HTTPS and localhost. */
 export function createId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(12))
