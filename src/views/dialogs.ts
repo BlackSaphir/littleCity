@@ -11,6 +11,8 @@ export function show(dialog: HTMLDialogElement): Promise<boolean> {
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => {
       dialog.remove()
+      // Until Safari has updated the page, it ignores focus() on elements the dialog had blocked.
+      document.body.getBoundingClientRect()
       resolve(dialog.returnValue === 'done')
     })
   })

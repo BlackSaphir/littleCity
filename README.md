@@ -47,7 +47,7 @@ Requires a current Node.js version (developed with Node 26).
 
 ```sh
 npm install
-npx playwright install chromium   # only needed for the end-to-end tests
+npx playwright install chromium firefox webkit   # only needed for the end-to-end tests
 npm run dev
 ```
 
@@ -58,7 +58,7 @@ npm run dev
 | `npm run dev` | Development server |
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
-| `npm run test:e2e` | Browser tests (Playwright) against a fresh build |
+| `npm run test:e2e` | Browser tests (Playwright) in Chromium, Firefox and WebKit against a fresh build |
 | `npm run build` | Static files in `dist/` |
 | `npm run preview` | Serves `dist/` locally |
 

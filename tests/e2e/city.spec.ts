@@ -32,7 +32,8 @@ test('Enter opens the right panel and Escape returns focus', async ({ page }) =>
 })
 
 test('a focused house shows its highlight', async ({ page }) => {
-  await page.keyboard.press('Tab')
+  // Not with Tab: Firefox stops at the scrolling city first, and Safari skips buttons by default.
+  await house(page, 'Gym').focus()
   const highlight = page.locator('.house:has(button:focus) .highlight')
   await expect(highlight).toHaveCSS('visibility', 'visible')
 })
