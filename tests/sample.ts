@@ -18,6 +18,7 @@ export function sampleCity(): City {
       name: taskName,
       frequency,
       doneIn: null,
+      subtasks: [],
     })),
   })
 

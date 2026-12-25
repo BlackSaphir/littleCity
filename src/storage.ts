@@ -3,8 +3,10 @@ import {
   type House,
   MAX_HOUSES,
   MAX_NAME,
+  MAX_SUBTASKS,
   MAX_TASKS,
   MAX_THEMES,
+  type Subtask,
   type Task,
   type Theme,
   startCity,
@@ -106,10 +108,23 @@ function parseHouse(value: unknown, themeIds: Set<string>): House {
 }
 
 function parseTask(value: unknown): Task {
-  const { id, name, frequency, doneIn } = record(value)
+  // Cities saved before there were subtasks do not have the field.
+  const { id, name, frequency, doneIn, subtasks = [] } = record(value)
   check(frequency === 'daily' || frequency === 'weekly')
-  check(doneIn === null || (typeof doneIn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(doneIn)))
-  return { id: parseId(id), name: parseName(name), frequency, doneIn }
+  const parsed = list(subtasks, 0, MAX_SUBTASKS).map(parseSubtask)
+  unique(parsed)
+  const ownDoneIn = parseDoneIn(doneIn)
+  return { id: parseId(id), name: parseName(name), frequency, doneIn: parsed.length > 0 ? null : ownDoneIn, subtasks: parsed }
+}
+
+function parseSubtask(value: unknown): Subtask {
+  const { id, name, doneIn } = record(value)
+  return { id: parseId(id), name: parseName(name), doneIn: parseDoneIn(doneIn) }
+}
+
+function parseDoneIn(value: unknown): string | null {
+  check(value === null || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)))
+  return value
 }
 
 function parseId(value: unknown): string {

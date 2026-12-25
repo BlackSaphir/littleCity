@@ -1,7 +1,7 @@
 import { type Layout, PLOT_TILES, TILE_H, TILE_W, depthOf, layoutCity, plotCentre, toScreen } from '../layout'
 import type { City, House } from '../model'
 import { SOIL_H, drawGround } from '../sprites/ground'
-import { isDone } from '../periods'
+import { isDone, progress } from '../periods'
 import { HOUSE_ANCHOR, HOUSE_H, HOUSE_W, litWindows } from '../sprites/houses'
 import { houseSprite, toDataUrl } from '../sprites/image'
 import { el, svg } from './dom'
@@ -78,7 +78,7 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     if (!parts) houses.set(house.id, (parts = createHouse(house.id)))
     const total = house.tasks.length
     const done = house.tasks.filter((task) => isDone(task, now)).length
-    const lit = litWindows(done, total)
+    const lit = litWindows(done, total, house.tasks.reduce((sum, task) => sum + progress(task, now), 0))
     const sprite = houseSprite(house.style, lit)
     if (parts.image.src !== sprite.url) parts.image.src = sprite.url
     parts.wrapper.dataset.lit = String(lit)

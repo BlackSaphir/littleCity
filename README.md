@@ -6,7 +6,7 @@ An isometric pixel city in the browser. Each house stands for a recurring daily 
 
 ![A small isometric city with lit windows and people in the streets](docs/screenshot.png)
 
-You can build up to 10 houses with 1 to 8 tasks each, edit and delete them, and zoom the city.
+You can build up to 10 houses with 1 to 8 tasks each, split tasks into subtasks, edit and delete them, and zoom the city.
 
 ## Themes
 
@@ -19,6 +19,8 @@ Choose a house's theme when you build it, or later in its panel. Houses without 
 Tick a task in a house's panel when it is done. Each finished task lights more of the house's 8 windows, and the house is fully lit only when all its tasks are done. Unticking a task turns its lights off again.
 
 Daily tasks reset at midnight, weekly tasks at midnight before Monday, both in the device's local time. An open page updates by itself. Nothing has to run for this: a task stores the start date of the day or week in which it was finished, and counts as done only while that period lasts. Changing how often a task repeats clears its tick.
+
+A task can have up to 8 subtasks, such as "Math" and "Programming" for "Learning". Add them when you build the house, or when you add or edit a task. Each has its own box and repeats with its task. The task is done when all its subtasks are; ticking the task itself ticks all of them. Finished subtasks can already light some windows.
 
 ## Deleting the city
 

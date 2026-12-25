@@ -1,8 +1,8 @@
-import type { City, Frequency, House } from '../model'
+import type { City, Frequency, House, SubtaskInput } from '../model'
 import { HOUSE_H, HOUSE_STYLES, HOUSE_W } from '../sprites/houses'
 import { houseSprite } from '../sprites/image'
 import { el } from './dom'
-import { errorText, frequencyField, nameField, themeField } from './fields'
+import { errorText, frequencyField, nameField, subtasksField, themeField } from './fields'
 
 /** Shows a dialog and waits until it is closed. Resolves to true if it was confirmed. */
 export function show(dialog: HTMLDialogElement): Promise<boolean> {
@@ -28,6 +28,7 @@ export interface HouseValues {
   style: number
   themeId: string | null
   frequency: Frequency
+  subtasks: SubtaskInput[]
 }
 
 /** Without a house the dialog builds a new one. `submit` may throw a ChangeError. */
@@ -36,6 +37,7 @@ export function houseDialog(city: City, house: House | null, submit: (values: Ho
   const name = nameField('Name', house?.name ?? '')
   const theme = themeField(city.themes, house ? house.themeId : (city.themes[0]?.id ?? null))
   const frequency = frequencyField('How often?', 'daily')
+  const subtasks = subtasksField([])
   const error = errorText()
 
   const styles = HOUSE_STYLES.map((style, i) => {
@@ -51,7 +53,8 @@ export function houseDialog(city: City, house: House | null, submit: (values: Ho
       onsubmit: (event: SubmitEvent) => {
         event.preventDefault()
         const style = Math.max(0, styles.findIndex((s) => s.input.checked))
-        const ok = error.attempt(() => submit({ name: name.input.value, style, themeId: theme.value(), frequency: frequency.value() }))
+        const values = { name: name.input.value, style, themeId: theme.value(), frequency: frequency.value(), subtasks: subtasks.value() }
+        const ok = error.attempt(() => submit(values))
         if (ok) dialog.close('done')
         else name.input.focus()
       },
@@ -63,6 +66,7 @@ export function houseDialog(city: City, house: House | null, submit: (values: Ho
   if (!house) {
     form.append(
       frequency.element,
+      subtasks.element,
       el('p', { className: 'hint' }, 'The house starts with one task of the same name. You can add more tasks later.'),
     )
   }

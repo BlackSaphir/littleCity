@@ -15,7 +15,7 @@ afterAll(() => {
 })
 
 const at = (text: string) => new Date(text) // Without a zone, this is local time.
-const task = (frequency: Frequency, doneIn: string | null) => ({ id: 't', name: 'Task', frequency, doneIn })
+const task = (frequency: Frequency, doneIn: string | null) => ({ id: 't', name: 'Task', frequency, doneIn, subtasks: [] })
 const HOUR = 3_600_000
 
 describe('periods', () => {

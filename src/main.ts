@@ -13,6 +13,7 @@ import {
   editTask,
   editTheme,
   isNewCity,
+  setSubtaskDone,
   setTaskDone,
   startCity,
 } from './model'
@@ -48,6 +49,8 @@ const panel = createPanelView({
   editTask: (houseId, taskId, input) => commit(editTask(city, houseId, taskId, input)),
   deleteTask: (houseId, taskId) => commit(deleteTask(city, houseId, taskId)),
   setTaskDone: (houseId, taskId, done) => commit(setTaskDone(city, houseId, taskId, done, new Date())),
+  setSubtaskDone: (houseId, taskId, subtaskId, done) =>
+    commit(setSubtaskDone(city, houseId, taskId, subtaskId, done, new Date())),
 })
 const welcome = el(
   'section',
