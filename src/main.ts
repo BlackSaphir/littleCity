@@ -224,6 +224,16 @@ function watchDay(): void {
   setTimeout(watchDay, Math.min(untilMidnight, 60_000))
 }
 
+// Safari does not focus a clicked button, so a dialog could not return the focus to it.
+document.addEventListener(
+  'click',
+  (event) => {
+    const button = event.target instanceof Element ? event.target.closest('button') : null
+    if (button && button !== document.activeElement) button.focus({ preventScroll: true })
+  },
+  true,
+)
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshDay()
 })
