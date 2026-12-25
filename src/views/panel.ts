@@ -1,7 +1,7 @@
 import { type City, type House, MAX_TASKS, type Task, type TaskInput } from '../model'
-import { isDone } from '../periods'
+import { isDone, isSubtaskDone, progress } from '../periods'
 import { el } from './dom'
-import { frequencyField, nameField, themeField } from './fields'
+import { frequencyField, nameField, subtasksField, themeField } from './fields'
 import { createInlineEditor, focusByKey, redraw } from './inline-editor'
 
 export interface PanelView {
@@ -22,6 +22,7 @@ export interface PanelActions {
   editTask(houseId: string, taskId: string, input: TaskInput): void
   deleteTask(houseId: string, taskId: string): void
   setTaskDone(houseId: string, taskId: string, done: boolean): void
+  setSubtaskDone(houseId: string, taskId: string, subtaskId: string, done: boolean): void
 }
 
 const NEW_TASK = 'new'
@@ -67,10 +68,11 @@ export function createPanelView(actions: PanelActions): PanelView {
     const checkbox = el('input', {
       type: 'checkbox',
       checked: isDone(task, now),
+      indeterminate: progress(task, now) > 0 && !isDone(task, now),
       data: { key: `done-${task.id}` },
       onchange: () => actions.setTaskDone(house.id, task.id, checkbox.checked),
     })
-    return el(
+    const row = el(
       'li',
       {},
       el('label', { className: 'task-name' }, checkbox, el('span', {}, task.name)),
@@ -87,6 +89,21 @@ export function createPanelView(actions: PanelActions): PanelView {
         'Edit',
       ),
     )
+    if (task.subtasks.length > 0) row.append(subtaskList(house, task, now))
+    return row
+  }
+
+  function subtaskList(house: House, task: Task, now: Date): HTMLElement {
+    const rows = task.subtasks.map((subtask) => {
+      const checkbox = el('input', {
+        type: 'checkbox',
+        checked: isSubtaskDone(task, subtask, now),
+        data: { key: `done-${task.id}-${subtask.id}` },
+        onchange: () => actions.setSubtaskDone(house.id, task.id, subtask.id, checkbox.checked),
+      })
+      return el('li', {}, el('label', { className: 'task-name' }, checkbox, el('span', {}, subtask.name)))
+    })
+    return el('ul', { className: 'subtasks', attrs: { 'aria-label': `Subtasks of ${task.name}` } }, ...rows)
   }
 
   function addTaskArea(house: House): HTMLElement {
@@ -101,11 +118,12 @@ export function createPanelView(actions: PanelActions): PanelView {
   function openForm(house: House, task: Task | null): void {
     const name = nameField(task ? 'Task' : 'New task', task?.name ?? '')
     const frequency = frequencyField('How often?', task?.frequency ?? 'daily')
-    const values = () => ({ name: name.input.value, frequency: frequency.value() })
+    const subtasks = subtasksField(task?.subtasks ?? [])
+    const values = () => ({ name: name.input.value, frequency: frequency.value(), subtasks: subtasks.value() })
     editor.edit({
       key: task?.id ?? NEW_TASK,
       returnKey: task ? `edit-${task.id}` : 'add-task',
-      fields: [name.element, frequency.element],
+      fields: [name.element, frequency.element, subtasks.element],
       input: name.input,
       submitLabel: task ? 'Save' : 'Add',
       submit: () => (task ? actions.editTask(house.id, task.id, values()) : actions.addTask(house.id, values())),

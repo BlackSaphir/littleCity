@@ -255,8 +255,11 @@ export const HOUSE_STYLES: readonly Style[] = [
 ]
 
 /** With at most 8 tasks, every finished task lights at least one more window. */
-export function litWindows(done: number, total: number): number {
-  return Math.ceil((WINDOWS_PER_HOUSE * done) / total)
+export function litWindows(done: number, total: number, progress = done): number {
+  const finished = Math.ceil((WINDOWS_PER_HOUSE * done) / total)
+  // Rounded down, so the last window waits for the last task. The small number evens out sums of fractions.
+  const started = Math.floor((WINDOWS_PER_HOUSE * progress) / total + 1e-9)
+  return Math.max(finished, started)
 }
 
 /** `lit` is the number of windows with light, from 0 to 8. */

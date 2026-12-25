@@ -11,8 +11,11 @@ import {
   deleteTask,
   editHouse,
   editTask,
+  setSubtaskDone,
+  setTaskDone,
   startCity,
 } from '../../src/model'
+import { isDone, progress } from '../../src/periods'
 
 const build = (city: City, name = 'Gym', id?: string) =>
   addHouse(city, { name, style: 1, themeId: 'health', frequency: 'weekly' }, id)
@@ -78,6 +81,55 @@ describe('tasks', () => {
     expect(renamed.houses[0].tasks[0]).toMatchObject({ name: 'Legs', doneIn: '2026-12-21' })
     const daily = editTask(city, 'gym', task.id, { name: 'Legs', frequency: 'daily' })
     expect(daily.houses[0].tasks[0]).toMatchObject({ frequency: 'daily', doneIn: null })
+  })
+})
+
+describe('subtasks', () => {
+  const now = new Date(2026, 11, 23, 12)
+  const named = (...names: string[]) => names.map((name) => ({ id: null, name }))
+  const learning = () =>
+    addHouse(
+      startCity(),
+      { name: 'Learning', style: 0, themeId: null, frequency: 'daily', subtasks: named(' Math ', '', 'Programming') },
+      'h',
+    )
+  const first = (city: City) => city.houses[0].tasks[0]
+
+  it('are created with the task, without empty ones', () => {
+    expect(first(learning()).subtasks.map((s) => s.name)).toEqual(['Math', 'Programming'])
+    const city = addTask(learning(), 'h', { name: 'Languages', frequency: 'weekly', subtasks: named('Spanish') })
+    expect(city.houses[0].tasks[1].subtasks).toMatchObject([{ name: 'Spanish', doneIn: null }])
+  })
+
+  it('are limited to 8 per task', () => {
+    const subtasks = named(...'123456789')
+    expect(() => addTask(learning(), 'h', { name: 'x', frequency: 'daily', subtasks })).toThrow('up to 8 subtasks')
+  })
+
+  it('finish the task when all are done, and are all changed with it', () => {
+    let city = learning()
+    const { id, subtasks } = first(city)
+    city = setSubtaskDone(city, 'h', id, subtasks[0].id, true, now)
+    expect(isDone(first(city), now)).toBe(false)
+    expect(progress(first(city), now)).toBe(0.5)
+    city = setSubtaskDone(city, 'h', id, subtasks[1].id, true, now)
+    expect(isDone(first(city), now)).toBe(true)
+    expect(isDone(first(city), new Date(2026, 11, 24))).toBe(false)
+    city = setTaskDone(city, 'h', id, false, now)
+    expect(first(city).subtasks.map((s) => s.doneIn)).toEqual([null, null])
+    expect(isDone(first(setTaskDone(city, 'h', id, true, now)), now)).toBe(true)
+  })
+
+  it('keep their done state when the task is edited, unless the frequency changes', () => {
+    let city = learning()
+    const { id, subtasks } = first(city)
+    city = setSubtaskDone(city, 'h', id, subtasks[0].id, true, now)
+    const input = { name: 'Study', subtasks: [{ id: subtasks[0].id, name: 'Algebra' }, ...named('Physics')] }
+    expect(first(editTask(city, 'h', id, { ...input, frequency: 'daily' })).subtasks).toMatchObject([
+      { id: subtasks[0].id, name: 'Algebra', doneIn: '2026-12-23' },
+      { name: 'Physics', doneIn: null },
+    ])
+    expect(first(editTask(city, 'h', id, { ...input, frequency: 'weekly' })).subtasks[0].doneIn).toBeNull()
   })
 })
 

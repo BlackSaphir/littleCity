@@ -82,6 +82,23 @@ describe('validation', () => {
     expect(damaged(damage)).toBeNull()
   })
 
+  it('rejects damaged subtasks', () => {
+    const subtask = { id: 's', name: 'Math', doneIn: null }
+    const withSubtasks = (subtasks: unknown) => damaged((c) => (c.houses[0].tasks[0].subtasks = subtasks))
+    expect(withSubtasks([subtask])?.houses[0].tasks[0].subtasks).toEqual([subtask])
+    expect(withSubtasks('x')).toBeNull()
+    expect(withSubtasks([subtask, subtask])).toBeNull()
+    expect(withSubtasks([{ ...subtask, doneIn: 5 }])).toBeNull()
+    expect(withSubtasks(Array.from({ length: 9 }, (_, i) => ({ ...subtask, id: `${i}` })))).toBeNull()
+  })
+
+  it('reads cities saved before there were subtasks', () => {
+    const city = damaged((c) => {
+      for (const house of c.houses) for (const task of house.tasks) delete task.subtasks
+    })
+    expect(city).toEqual(sampleCity())
+  })
+
   it('moves houses of an unknown theme to Unassigned and drops unknown fields', () => {
     const city = damaged((c) => {
       c.houses[0].themeId = 'gone'

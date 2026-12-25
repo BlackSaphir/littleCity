@@ -2,12 +2,23 @@ import { periodKey } from './periods'
 
 export type Frequency = 'daily' | 'weekly'
 
+export interface Subtask {
+  id: string
+  name: string
+  /** As in a task; the frequency is the one of the task. */
+  doneIn: string | null
+}
+
 export interface Task {
   id: string
   name: string
   frequency: Frequency
-  /** Start date of the period in which the task was finished, e.g. '2026-12-21'. */
+  /**
+   * Start date of the period in which the task was finished, e.g. '2026-12-21'.
+   * Always null for a task with subtasks, which is done when all of them are.
+   */
   doneIn: string | null
+  subtasks: Subtask[]
 }
 
 export interface House {
@@ -33,6 +44,7 @@ export interface City {
 export const MAX_HOUSES = 10
 export const MAX_THEMES = 6
 export const MAX_TASKS = 8
+export const MAX_SUBTASKS = 8
 
 export const MAX_NAME = 40
 
@@ -91,6 +103,7 @@ export interface NewHouse {
   themeId: string | null
   /** Frequency of the first task, which is named after the house. */
   frequency: Frequency
+  subtasks?: SubtaskInput[]
 }
 
 /** All changes return a new city and leave the given one as it is. */
@@ -99,9 +112,9 @@ export function addHouse(city: City, input: NewHouse, id = createId()): City {
     throw new ChangeError(`Your city is full. It has room for ${MAX_HOUSES} houses.`)
   }
   const name = cleanName(input.name)
-  const { style, themeId, frequency } = input
+  const { style, themeId } = input
   checkTheme(city, themeId)
-  const house: House = { id, name, style, themeId, tasks: [{ id: createId(), name, frequency, doneIn: null }] }
+  const house: House = { id, name, style, themeId, tasks: [createTask(input)] }
   return { ...city, houses: [...city.houses, house] }
 }
 
@@ -138,13 +151,35 @@ export function deleteHouse(city: City, houseId: string): City {
 export interface TaskInput {
   name: string
   frequency: Frequency
+  /** The complete list. Without it, the task keeps the subtasks it has. */
+  subtasks?: SubtaskInput[]
+}
+
+export interface SubtaskInput {
+  /** null for a new subtask. */
+  id: string | null
+  /** An empty name leaves the subtask out. */
+  name: string
+}
+
+function createTask({ name, frequency, subtasks = [] }: TaskInput): Task {
+  return { id: createId(), name: cleanName(name), frequency, doneIn: null, subtasks: mergeSubtasks([], subtasks) }
+}
+
+/** Subtasks that were there before keep their done state. */
+function mergeSubtasks(before: Subtask[], inputs: SubtaskInput[]): Subtask[] {
+  const named = inputs.filter((input) => input.name.trim() !== '')
+  if (named.length > MAX_SUBTASKS) throw new ChangeError(`A task can have up to ${MAX_SUBTASKS} subtasks.`)
+  return named.map((input) => {
+    const old = before.find((s) => s.id === input.id)
+    return { id: old?.id ?? createId(), name: cleanName(input.name), doneIn: old?.doneIn ?? null }
+  })
 }
 
 export function addTask(city: City, houseId: string, input: TaskInput): City {
   return changeHouse(city, houseId, (house) => {
     if (house.tasks.length >= MAX_TASKS) throw new ChangeError(`A house can have up to ${MAX_TASKS} tasks.`)
-    const task: Task = { id: createId(), name: cleanName(input.name), frequency: input.frequency, doneIn: null }
-    return { ...house, tasks: [...house.tasks, task] }
+    return { ...house, tasks: [...house.tasks, createTask(input)] }
   })
 }
 
@@ -156,20 +191,39 @@ export function editTask(city: City, houseId: string, taskId: string, input: Tas
       ...house,
       tasks: house.tasks.map((task) => {
         if (task.id !== taskId) return task
+        const { frequency } = input
+        const subtasks = input.subtasks ? mergeSubtasks(task.subtasks, input.subtasks) : task.subtasks
         // A finished day says nothing about the week, and the other way round.
-        const doneIn = task.frequency === input.frequency ? task.doneIn : null
-        return { ...task, name, frequency: input.frequency, doneIn }
+        if (frequency !== task.frequency) {
+          return { ...task, name, frequency, doneIn: null, subtasks: subtasks.map((s) => ({ ...s, doneIn: null })) }
+        }
+        return { ...task, name, doneIn: subtasks.length > 0 ? null : task.doneIn, subtasks }
       }),
     }
   })
 }
 
+/** For a task with subtasks, this changes all of them. */
 export function setTaskDone(city: City, houseId: string, taskId: string, done: boolean, now: Date): City {
   return changeHouse(city, houseId, (house) => ({
     ...house,
-    tasks: house.tasks.map((task) =>
-      task.id === taskId ? { ...task, doneIn: done ? periodKey(task.frequency, now) : null } : task,
-    ),
+    tasks: house.tasks.map((task) => {
+      if (task.id !== taskId) return task
+      const doneIn = done ? periodKey(task.frequency, now) : null
+      if (task.subtasks.length === 0) return { ...task, doneIn }
+      return { ...task, subtasks: task.subtasks.map((s) => ({ ...s, doneIn })) }
+    }),
+  }))
+}
+
+export function setSubtaskDone(city: City, houseId: string, taskId: string, subtaskId: string, done: boolean, now: Date): City {
+  return changeHouse(city, houseId, (house) => ({
+    ...house,
+    tasks: house.tasks.map((task) => {
+      if (task.id !== taskId) return task
+      const doneIn = done ? periodKey(task.frequency, now) : null
+      return { ...task, subtasks: task.subtasks.map((s) => (s.id === subtaskId ? { ...s, doneIn } : s)) }
+    }),
   }))
 }
 

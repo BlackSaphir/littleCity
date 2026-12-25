@@ -1,4 +1,4 @@
-import { ChangeError, type Frequency, MAX_NAME, THEME_COLORS, type Theme, UNASSIGNED_COLOR, UNASSIGNED_NAME } from '../model'
+import { ChangeError, type Frequency, MAX_NAME, MAX_SUBTASKS, type Subtask, type SubtaskInput, THEME_COLORS, type Theme, UNASSIGNED_COLOR, UNASSIGNED_NAME } from '../model'
 import { el } from './dom'
 
 let nextId = 0
@@ -17,6 +17,42 @@ export function frequencyField(label: string, value: Frequency) {
     element: el('div', { className: 'field' }, el('label', { htmlFor: id }, label), select),
     value: () => select.value as Frequency,
   }
+}
+
+/** A list of text fields. Fields left empty do not become subtasks. */
+export function subtasksField(subtasks: Subtask[]) {
+  const rows: { id: string | null; input: HTMLInputElement; remove: HTMLButtonElement; element: HTMLElement }[] = []
+  const list = el('div')
+  const add = el('button', { type: 'button', className: 'add', onclick: () => addRow(null, '').focus() }, '+ Add subtask')
+  const element = el('fieldset', { className: 'field subtasks-field' }, el('legend', {}, 'Subtasks (optional)'), list, add)
+
+  function update(): void {
+    rows.forEach(({ input, remove }, i) => {
+      input.setAttribute('aria-label', `Subtask ${i + 1}`)
+      remove.setAttribute('aria-label', `Remove subtask ${i + 1}`)
+    })
+    add.hidden = rows.length >= MAX_SUBTASKS
+  }
+
+  function addRow(id: string | null, name: string): HTMLInputElement {
+    const input = el('input', { type: 'text', value: name, maxLength: MAX_NAME, autocomplete: 'off' })
+    const remove = el('button', { type: 'button', className: 'remove', onclick: () => removeRow() }, '×')
+    const row = { id, input, remove, element: el('div', { className: 'subtask-row' }, input, remove) }
+    const removeRow = () => {
+      const index = rows.indexOf(row)
+      rows.splice(index, 1)
+      row.element.remove()
+      update()
+      ;(rows[index]?.input ?? add).focus()
+    }
+    rows.push(row)
+    list.append(row.element)
+    update()
+    return input
+  }
+
+  for (const { id, name } of subtasks) addRow(id, name)
+  return { element, value: (): SubtaskInput[] => rows.map(({ id, input }) => ({ id, name: input.value })) }
 }
 
 export function errorText() {

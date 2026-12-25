@@ -52,6 +52,16 @@ it.each([1, 2, 3, 4, 5, 6, 7, 8])('with %i tasks, each finished task lights more
   }
 })
 
+it('lights windows for started tasks, but all of them only when everything is done', () => {
+  expect(litWindows(0, 1, 1 / 3)).toBe(2)
+  expect(litWindows(0, 2, 1 / 3 + 2 / 3)).toBe(4)
+  for (let total = 1; total <= 8; total++) {
+    const almost = litWindows(total - 1, total, total - 1 / 8)
+    expect(almost).toBeLessThan(8)
+    expect(almost).toBeGreaterThanOrEqual(litWindows(total - 1, total))
+  }
+})
+
 it('lights exactly the requested number of windows and changes nothing else', () => {
   HOUSE_STYLES.forEach((_, style) => {
     const dark = drawHouse(style)
