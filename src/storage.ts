@@ -11,9 +11,15 @@ import {
   type Theme,
   startCity,
 } from './model'
+import { WORLDS, type World } from './worlds'
 
-export const STORAGE_KEY = 'littlecity.v1'
-const BACKUP_PREFIX = 'littlecity.backup.'
+/** The green town keeps the key from the time when it was the only city. */
+const STORAGE_KEYS: Record<World, string> = { town: 'littlecity.v1', neon: 'littlecity.neon.v1' }
+const BACKUP_PREFIXES: Record<World, string> = { town: 'littlecity.backup.', neon: 'littlecity.neon.backup.' }
+/** The city that was open last. */
+const WORLD_KEY = 'littlecity.world'
+
+export const storageKey = (world: World) => STORAGE_KEYS[world]
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -34,11 +40,29 @@ export function browserStorage(): Storage | null {
   }
 }
 
-export function loadCity(store: Store | null, now = Date.now()): Loaded {
+export function loadWorld(store: Store | null): World {
+  try {
+    const saved = store?.getItem(WORLD_KEY)
+    return WORLDS.find(({ id }) => id === saved)?.id ?? 'town'
+  } catch {
+    return 'town'
+  }
+}
+
+export function saveWorld(store: Store | null, world: World): void {
+  try {
+    store?.setItem(WORLD_KEY, world)
+  } catch {
+    // Only the next visit starts in the other city.
+  }
+}
+
+export function loadCity(store: Store | null, world: World, now = Date.now()): Loaded {
+  const key = STORAGE_KEYS[world]
   let raw: string | null
   try {
     if (!store) return { city: startCity(), canSave: false }
-    raw = store.getItem(STORAGE_KEY)
+    raw = store.getItem(key)
   } catch {
     return { city: startCity(), canSave: false }
   }
@@ -47,10 +71,10 @@ export function loadCity(store: Store | null, now = Date.now()): Loaded {
   const city = parseCity(raw)
   if (city) return { city, canSave: true }
 
-  const backupKey = `${BACKUP_PREFIX}${Math.floor(now / 1000)}`
+  const backupKey = `${BACKUP_PREFIXES[world]}${Math.floor(now / 1000)}`
   try {
     store.setItem(backupKey, raw)
-    store.removeItem(STORAGE_KEY)
+    store.removeItem(key)
   } catch {
     console.warn('[littleCity] Saved data could not be read or backed up; it was left as it is')
     return { city: startCity(), canSave: false }
@@ -60,10 +84,10 @@ export function loadCity(store: Store | null, now = Date.now()): Loaded {
 }
 
 /** Returns false if the city could not be saved. */
-export function saveCity(store: Store | null, city: City): boolean {
+export function saveCity(store: Store | null, world: World, city: City): boolean {
   try {
     if (!store) return false
-    store.setItem(STORAGE_KEY, JSON.stringify(city))
+    store.setItem(STORAGE_KEYS[world], JSON.stringify(city))
     return true
   } catch {
     return false

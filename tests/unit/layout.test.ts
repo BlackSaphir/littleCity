@@ -52,13 +52,13 @@ describe.each(cities)('layout with %s', (_, city) => {
     }
   })
 
-  it('leaves most of every house free to click, whatever stands in front of it', () => {
+  it.each(['town', 'neon'] as const)('leaves most of every house free to click, whatever stands in front of it (%s)', (world) => {
     const houses = plots.filter((p) => p.houseId !== null).map((p) => {
       const centre = plotCentre(p)
       const at = toScreen(centre.x, centre.y)
       return { x: at.x - HOUSE_ANCHOR.x, y: at.y - HOUSE_ANCHOR.y, depth: depthOf(centre.x, centre.y) }
     })
-    const images = HOUSE_STYLES.map((_, style) => drawHouse(style).image)
+    const images = HOUSE_STYLES[world].map((_, style) => drawHouse(style, 0, world).image)
     for (const front of images) {
       for (const back of images) {
         for (const house of houses) {

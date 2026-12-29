@@ -7,7 +7,7 @@ import { randomFrom } from '../random'
 const SKY = { x: 600, y: 400 }
 
 it.each([1, 2, 3])('flocks cross the whole sky, one after the other (seed %i)', (seed) => {
-  const birds = createBirds(BIRD_VARIANTS.length, randomFrom(seed))
+  const birds = createBirds(BIRD_VARIANTS, randomFrom(seed))
   const headings = new Set<number>()
   let flights = 0
   let before = birds.flock
@@ -21,7 +21,7 @@ it.each([1, 2, 3])('flocks cross the whole sky, one after the other (seed %i)', 
       headings.add(flock.heading)
       expect(flock.birds.length).toBeGreaterThanOrEqual(1)
       expect(flock.birds.length).toBeLessThanOrEqual(MAX_FLOCK)
-      expect(flock.variant).toBeLessThan(BIRD_VARIANTS.length)
+      expect(flock.variant).toBeLessThan(BIRD_VARIANTS)
       // Nobody appears inside the sky.
       for (const { x } of flock.birds) expect(flock.heading === 1 ? x <= -SKY_MARGIN : x >= SKY.x + SKY_MARGIN).toBe(true)
     }
@@ -46,10 +46,10 @@ it('leaves the sky empty for a while after a flight was ended', () => {
   expect(birds.flock).toBeNull()
 })
 
-it('draws 3 wing positions in both directions for each kind of bird', () => {
+it.each(['town', 'neon'] as const)('draws 3 wing positions in both directions for each kind of bird (%s)', (world) => {
   const pictures = new Set<string>()
-  BIRD_VARIANTS.forEach((_, variant) => {
-    const sheet = drawBirdSheet(variant)
+  for (let variant = 0; variant < BIRD_VARIANTS; variant++) {
+    const sheet = drawBirdSheet(variant, world)
     for (let row = 0; row < 2; row++) {
       for (let column = 0; column < 3; column++) {
         let picture = ''
@@ -61,6 +61,6 @@ it('draws 3 wing positions in both directions for each kind of bird', () => {
         pictures.add(picture)
       }
     }
-  })
-  expect(pictures.size).toBe(BIRD_VARIANTS.length * 2 * 3)
+  }
+  expect(pictures.size).toBe(BIRD_VARIANTS * 2 * 3)
 })

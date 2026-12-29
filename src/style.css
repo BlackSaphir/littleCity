@@ -12,6 +12,29 @@
   background: var(--night-deep);
 }
 
+/* The neon city: black, signal yellow and cyan. */
+:root[data-world='neon'] {
+  --night: #100e1d;
+  --night-deep: #0a0912;
+  --surface: #1b1a2e;
+  --line: #45476b;
+  --text: #eaf8ff;
+  --muted: #a9b2cf;
+  --lamp: #f5e10a;
+}
+
+[data-world='neon'] .viewport {
+  background: linear-gradient(#0d0b1a, #2a1238);
+}
+
+[data-world='neon'] .toolbar {
+  border-top-color: #25e6f2;
+}
+
+[data-world='neon'] .toolbar h1 {
+  color: #25e6f2;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -458,8 +481,11 @@ dialog .themes {
   font: 700 1rem/1 ui-monospace, Menlo, Consolas, monospace;
 }
 
-.zoom {
+.switch {
   display: flex;
+}
+
+.zoom {
   margin-left: auto;
 }
 
@@ -467,11 +493,11 @@ dialog .themes {
   min-width: 2.75rem;
 }
 
-.zoom button + button {
+.switch button + button {
   border-left: 0;
 }
 
-.zoom button[aria-pressed='true'] {
+.switch button[aria-pressed='true'] {
   color: var(--night-deep);
   background: var(--lamp);
 }

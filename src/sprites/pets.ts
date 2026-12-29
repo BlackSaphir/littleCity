@@ -1,4 +1,5 @@
 import type { PetKind } from '../pets'
+import type { World } from '../worlds'
 import { type Color, type PixelBuffer, drawSideSheet } from './buffer'
 
 interface PetArt {
@@ -33,6 +34,12 @@ const ART: Record<PetKind, PetArt> = {
   },
 }
 
+/** In the neon city both are machines: chrome with lights. */
+const NEON_PALETTES: Record<PetKind, Record<string, Color>> = {
+  cat: { b: 0xb9c4dd, s: 0xff2e88, d: 0x6c7593, w: 0xe8f0ff, e: 0x18bccb, n: 0xff2e88, t: 0x25e6f2 },
+  dog: { b: 0x5a628a, s: 0x25e6f2, d: 0x3b4060, e: 0xff4338, n: 0x25e6f2, f: 0x3b4060, r: 0xf5d90a, t: 0x8d97b8 },
+}
+
 /** Size of one picture, including the outline of one pixel. */
 export function petSize(kind: PetKind): { width: number; height: number } {
   const { sitting } = ART[kind]
@@ -40,8 +47,9 @@ export function petSize(kind: PetKind): { width: number; height: number } {
 }
 
 /** The walk cycle and a sitting picture; the first row looks to the right, the second to the left. */
-export function drawPetSheet(kind: PetKind): PixelBuffer {
-  const { body, legs, sitting, palette } = ART[kind]
+export function drawPetSheet(kind: PetKind, world: World = 'town'): PixelBuffer {
+  const { body, legs, sitting } = ART[kind]
+  const palette = world === 'neon' ? NEON_PALETTES[kind] : ART[kind].palette
   const steps = [0, 1, 2, 1].map((step) => [...body, ...legs[step]])
   return drawSideSheet([...steps, sitting], palette)
 }

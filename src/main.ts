@@ -18,7 +18,7 @@ import {
   startCity,
 } from './model'
 import { nextMidnight, periodKey } from './periods'
-import { STORAGE_KEY, browserStorage, loadCity, saveCity } from './storage'
+import { browserStorage, loadCity, loadWorld, saveCity, saveWorld, storageKey } from './storage'
 import { downloadFile, openBackupDialog } from './views/backup'
 import { type Zoom, createCityView } from './views/city'
 import { confirmDialog, houseDialog } from './views/dialogs'
@@ -27,9 +27,13 @@ import { createNotices } from './views/notices'
 import { createPanelView } from './views/panel'
 import { type ThemesDialog, openThemesDialog } from './views/themes'
 import { createToolbarView } from './views/toolbar'
+import type { World } from './worlds'
 
 const storage = browserStorage()
+let world = loadWorld(storage)
 let city: City
+/** Cities with changes that could not be saved, so that they survive a visit to the other city. */
+const unsaved = new Map<World, City>()
 let canSave = true
 let warnedAboutSaving = false
 /** The day the page shows. */
@@ -39,7 +43,7 @@ let themesDialog: ThemesDialog | null = null
 
 const cityView = createCityView(select)
 const notices = createNotices()
-const toolbar = createToolbarView(buildHouse, manageThemes, manageBackup, removeCity, setZoom)
+const toolbar = createToolbarView(buildHouse, manageThemes, manageBackup, removeCity, setZoom, visit)
 const panel = createPanelView({
   close: closePanel,
   assignTheme: (houseId, themeId) => commit(editHouse(city, houseId, { themeId })),
@@ -63,16 +67,16 @@ const welcome = el(
 document.querySelector('#app')!.append(notices.element, cityView.element, cityView.sky, welcome, panel.element, toolbar.element)
 
 function load(): void {
-  const loaded = loadCity(storage)
-  city = loaded.city
+  const loaded = loadCity(storage, world)
+  city = unsaved.get(world) ?? loaded.city
   canSave = loaded.canSave
   if (loaded.backupKey) {
     notices.show(
-      'backup',
+      `backup-${world}`,
       `Your saved city could not be read, so a new one was started. The old data is kept in this browser as "${loaded.backupKey}".`,
     )
   }
-  if (canSave) notices.clear('saving')
+  if (canSave && !unsaved.has(world)) notices.clear('saving')
   else showSavingProblem()
 }
 
@@ -85,10 +89,12 @@ function showSavingProblem(): void {
 /** The only way the city changes: new state, save, draw. */
 function commit(next: City): void {
   city = next
-  if (canSave && saveCity(storage, city)) {
+  if (canSave && saveCity(storage, world, city)) {
+    unsaved.delete(world)
     notices.clear('saving')
     warnedAboutSaving = false
   } else {
+    unsaved.set(world, city)
     showSavingProblem()
   }
   render()
@@ -99,11 +105,23 @@ function render(): void {
   drawnDay = periodKey('daily', now)
   if (!city.houses.some((h) => h.id === selectedId)) selectedId = null
   welcome.hidden = city.houses.length > 0
+  document.documentElement.dataset.world = world
+  toolbar.setWorld(world)
   toolbar.update(city)
   // The panel changes the space for the city, so it goes first.
   panel.update(city, selectedId, now)
-  cityView.update(city, selectedId, now)
+  cityView.update(city, selectedId, now, world)
   themesDialog?.update(city)
+}
+
+/** Opens the other city. */
+function visit(next: World): void {
+  if (next === world) return
+  world = next
+  selectedId = null
+  saveWorld(storage, world)
+  load()
+  render()
 }
 
 function select(houseId: string): void {
@@ -121,12 +139,12 @@ function closePanel(): void {
 }
 
 async function buildHouse(): Promise<void> {
-  const built = await houseDialog(city, null, (values) => commit(addHouse(city, values)))
+  const built = await houseDialog(city, world, null, (values) => commit(addHouse(city, values)))
   if (built) select(city.houses[city.houses.length - 1].id)
 }
 
 async function changeHouse(house: House): Promise<void> {
-  await houseDialog(city, house, ({ name, style, themeId }) => commit(editHouse(city, house.id, { name, style, themeId })))
+  await houseDialog(city, world, house, ({ name, style, themeId }) => commit(editHouse(city, house.id, { name, style, themeId })))
   panel.focusKey('edit-house')
 }
 
@@ -168,7 +186,7 @@ async function manageBackup(): Promise<void> {
 }
 
 function exportCity(): void {
-  downloadFile(`littlecity-${periodKey('daily', new Date())}.json`, JSON.stringify(city, null, 2))
+  downloadFile(`littlecity-${world === 'neon' ? 'neon-' : ''}${periodKey('daily', new Date())}.json`, JSON.stringify(city, null, 2))
 }
 
 async function importCity(imported: City): Promise<boolean> {
@@ -208,6 +226,7 @@ function setZoom(zoom: Zoom): void {
 }
 
 function reload(): void {
+  unsaved.delete(world)
   load()
   render()
 }
@@ -245,7 +264,7 @@ document.addEventListener('keydown', (event) => {
 
 // Another tab changed the city; the key is null when all data was cleared.
 window.addEventListener('storage', (event) => {
-  if (event.key === STORAGE_KEY || event.key === null) reload()
+  if (event.key === storageKey(world) || event.key === null) reload()
 })
 
 // A page restored by the back button missed changes from other tabs.

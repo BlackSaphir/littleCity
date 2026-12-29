@@ -3,7 +3,7 @@ import { type Layout, type Point, depthOf, toScreen } from '../layout'
 import {
   DABBLE_FRAME,
   DUCK_H,
-  DUCK_VARIANTS,
+  DUCK_LOOKS,
   DUCK_W,
   SPARKLE_FRAMES,
   SPARKLE_SIZE,
@@ -11,6 +11,7 @@ import {
   drawSparkleSheet,
 } from '../sprites/ducks'
 import { toDataUrl } from '../sprites/image'
+import type { World } from '../worlds'
 import type { Animated } from './animation'
 import { el } from './dom'
 
@@ -28,9 +29,8 @@ const SPARKLES = [
 ] as const
 
 /** Ducks share the layer of the houses and trees, which can hide them. */
-export function createDucksView(world: HTMLElement): Animated & { setLayout(layout: Layout, origin: Point): void } {
+export function createDucksView(world: HTMLElement): Animated & { setLayout(layout: Layout, origin: Point, world: World): void } {
   const group = createDucks()
-  const sheets = DUCK_VARIANTS.map((_, i) => toDataUrl(drawDuckSheet(i)))
   const sparkle = el('div', { className: 'sparkle' })
   sparkle.style.backgroundImage = `url(${toDataUrl(drawSparkleSheet())})`
   let elements: HTMLElement[] = []
@@ -51,7 +51,8 @@ export function createDucksView(world: HTMLElement): Animated & { setLayout(layo
 
   return {
     /** `nextOrigin` is the back corner of tile (0,0) in the world. */
-    setLayout(layout, nextOrigin) {
+    setLayout(layout, nextOrigin, look) {
+      const sheets = DUCK_LOOKS[look].map((_, i) => toDataUrl(drawDuckSheet(i, look)))
       origin = nextOrigin
       group.setLayout(layout)
       for (const element of elements) element.remove()

@@ -1,3 +1,4 @@
+import type { World } from '../worlds'
 import {
   type Color,
   type PixelBuffer,
@@ -10,20 +11,39 @@ import {
   setPixel,
   traceOutline,
 } from './buffer'
+import {
+  type Box,
+  HOUSE_H,
+  HOUSE_W,
+  INK,
+  type Style,
+  at,
+  drawBox,
+  drawDoor,
+  drawFlatRoof,
+  drawTop,
+  drawWalls,
+  onWall,
+  panes,
+  shade,
+} from './house-parts'
+import { NEON_HOUSES } from './neon-houses'
 
-/** The bottom 32 rows of a sprite cover the plot's ground diamond. */
-export const HOUSE_W = 64
-export const HOUSE_H = 92
-/** Sprite pixel that sits on the centre of the plot. */
-export const HOUSE_ANCHOR = { x: 32, y: HOUSE_H - 16 }
+export { HOUSE_ANCHOR, HOUSE_H, HOUSE_W } from './house-parts'
 
 export const WINDOWS_PER_HOUSE = 8
 
-const INK = 0x1b1a2e
-const GLASS = 0x2c3557
-const GLASS_SHINE = 0x465483
-const LIGHT = 0xffd75e
-const LIGHT_SHINE = 0xfff4c2
+interface Glass {
+  dark: Color
+  darkShine: Color
+  light: Color
+  lightShine: Color
+}
+
+const GLASS: Record<World, Glass> = {
+  town: { dark: 0x2c3557, darkShine: 0x465483, light: 0xffd75e, lightShine: 0xfff4c2 },
+  neon: { dark: 0x0f1322, darkShine: 0x2b3a5e, light: 0xffe13d, lightShine: 0xfffbd0 },
+}
 
 export interface HouseSprite {
   image: PixelBuffer
@@ -33,98 +53,7 @@ export interface HouseSprite {
   windows: XY[][]
 }
 
-/**
- * House coordinates: u runs down-right and v down-left along the ground from
- * the back corner of the plot (0 to 32), h is the height. All in art pixels.
- */
-function at(u: number, v: number, h: number): XY {
-  return [HOUSE_ANCHOR.x + u - v, HOUSE_H - 32 + (u + v) / 2 - h]
-}
-
-interface Box {
-  u0: number
-  v0: number
-  u1: number
-  v1: number
-  h0: number
-  h1: number
-}
-
-/** The two walls that face the viewer. */
-type Wall = 'left' | 'right'
-
-/** A rectangle on a wall; `along` is counted from the wall's left end on screen. */
-function onWall(box: Box, wall: Wall, along: number, bottom: number, width: number, height: number): XY[] {
-  const p = (t: number, h: number) =>
-    wall === 'left' ? at(box.u0 + t, box.v1, box.h0 + h) : at(box.u1, box.v1 - t, box.h0 + h)
-  return [
-    p(along, bottom),
-    p(along + width, bottom),
-    p(along + width, bottom + height),
-    p(along, bottom + height),
-  ]
-}
-
-const shade = (color: Color) => mix(color, 0x1f1d47, 0.32)
-
-function drawWalls(b: PixelBuffer, box: Box, color: Color): void {
-  const width = box.u1 - box.u0
-  const depth = box.v1 - box.v0
-  const height = box.h1 - box.h0
-  fillPolygon(b, onWall(box, 'left', 0, 0, width, height), color)
-  fillPolygon(b, onWall(box, 'right', 0, 0, depth, height), shade(color))
-  fillPolygon(b, onWall(box, 'left', 0, 0, width, 2), mix(color, INK, 0.3))
-  fillPolygon(b, onWall(box, 'right', 0, 0, depth, 2), mix(shade(color), INK, 0.3))
-}
-
-function drawTop(b: PixelBuffer, box: Box, color: Color): void {
-  const { u0, v0, u1, v1, h1 } = box
-  fillPolygon(b, [at(u0, v0, h1), at(u1, v0, h1), at(u1, v1, h1), at(u0, v1, h1)], color)
-}
-
-function drawBox(b: PixelBuffer, box: Box, wall: Color, top: Color): void {
-  drawWalls(b, box, wall)
-  drawTop(b, box, top)
-}
-
-/** A flat roof with a raised rim. */
-function drawFlatRoof(b: PixelBuffer, box: Box, rim: Color, floor: Color): void {
-  const slab = { ...box, u0: box.u0 - 1, v0: box.v0 - 1, u1: box.u1 + 1, v1: box.v1 + 1, h0: box.h1, h1: box.h1 + 3 }
-  drawWalls(b, slab, rim)
-  drawTop(b, slab, mix(rim, 0xffffff, 0.25))
-  drawTop(b, { ...slab, u0: slab.u0 + 2, v0: slab.v0 + 2, u1: slab.u1 - 2, v1: slab.v1 - 2 }, floor)
-}
-
-function drawDoor(b: PixelBuffer, box: Box, wall: Wall, along: number, color: Color): void {
-  fillPolygon(b, onWall(box, wall, along - 1, 0, 7, 11), mix(color, INK, 0.6))
-  fillPolygon(b, onWall(box, wall, along, 0, 5, 10), wall === 'left' ? color : shade(color))
-}
-
-interface Pane {
-  shape: XY[]
-  frame: XY[]
-}
-
-function pane(box: Box, wall: Wall, along: number, bottom: number, width: number, height: number): Pane {
-  return {
-    shape: onWall(box, wall, along, bottom, width, height),
-    frame: onWall(box, wall, along - 1, bottom - 1, width + 2, height + 2),
-  }
-}
-
-/** Every combination of the given positions on one wall. */
-function panes(box: Box, wall: Wall, alongs: number[], bottoms: number[], width: number, height: number): Pane[] {
-  return bottoms.flatMap((bottom) => alongs.map((along) => pane(box, wall, along, bottom, width, height)))
-}
-
-interface Style {
-  name: string
-  frame: Color
-  /** Draws the building and returns its 8 windows. */
-  draw(b: PixelBuffer): Pane[]
-}
-
-export const HOUSE_STYLES: readonly Style[] = [
+const TOWN_HOUSES: readonly Style[] = [
   {
     name: 'Cottage',
     frame: 0xfff3d6,
@@ -262,15 +191,19 @@ export function litWindows(done: number, total: number, progress = done): number
   return Math.max(finished, started)
 }
 
+/** Every world has the same number of styles, so a city keeps its houses when it is imported into the other one. */
+export const HOUSE_STYLES: Record<World, readonly Style[]> = { town: TOWN_HOUSES, neon: NEON_HOUSES }
+
 /** `lit` is the number of windows with light, from 0 to 8. */
-export function drawHouse(style: number, lit = 0): HouseSprite {
-  const { draw, frame } = HOUSE_STYLES[style] ?? HOUSE_STYLES[0]
+export function drawHouse(style: number, lit = 0, world: World = 'town'): HouseSprite {
+  const { draw, frame } = HOUSE_STYLES[world][style] ?? HOUSE_STYLES[world][0]
+  const { dark, darkShine, light, lightShine } = GLASS[world]
   const image = createBuffer(HOUSE_W, HOUSE_H)
   const found = draw(image)
   darkenEdge(image, INK, 0.45)
 
   const windows = found.map(({ shape, frame: frameShape }, i) => {
-    const [color, shine] = i < lit ? [LIGHT, LIGHT_SHINE] : [GLASS, GLASS_SHINE]
+    const [color, shine] = i < lit ? [light, lightShine] : [dark, darkShine]
     fillPolygon(image, frameShape, frame)
     const glass = polygonPixels(shape)
     const top = new Map<number, number>()

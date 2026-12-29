@@ -1,6 +1,7 @@
 import type { City, Frequency, House, SubtaskInput } from '../model'
 import { HOUSE_H, HOUSE_STYLES, HOUSE_W } from '../sprites/houses'
 import { houseSprite } from '../sprites/image'
+import type { World } from '../worlds'
 import { el } from './dom'
 import { errorText, frequencyField, nameField, subtasksField, themeField } from './fields'
 
@@ -34,7 +35,12 @@ export interface HouseValues {
 }
 
 /** Without a house the dialog builds a new one. `submit` may throw a ChangeError. */
-export function houseDialog(city: City, house: House | null, submit: (values: HouseValues) => void): Promise<boolean> {
+export function houseDialog(
+  city: City,
+  world: World,
+  house: House | null,
+  submit: (values: HouseValues) => void,
+): Promise<boolean> {
   const dialog = titled(house ? 'Edit house' : 'Build a house')
   const name = nameField('Name', house?.name ?? '')
   const theme = themeField(city.themes, house ? house.themeId : (city.themes[0]?.id ?? null))
@@ -42,9 +48,9 @@ export function houseDialog(city: City, house: House | null, submit: (values: Ho
   const subtasks = subtasksField([])
   const error = errorText()
 
-  const styles = HOUSE_STYLES.map((style, i) => {
+  const styles = HOUSE_STYLES[world].map((style, i) => {
     const input = el('input', { type: 'radio', name: 'style', value: String(i), checked: i === (house?.style ?? 0) })
-    const image = el('img', { src: houseSprite(i).url, width: HOUSE_W, height: HOUSE_H, alt: '' })
+    const image = el('img', { src: houseSprite(i, 0, world).url, width: HOUSE_W, height: HOUSE_H, alt: '' })
     return { input, element: el('label', { className: 'style-option' }, input, image, style.name) }
   })
 

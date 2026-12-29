@@ -3,18 +3,18 @@ import { SITTING_FRAME, createPets, looksRight, petFrame } from '../pets'
 import { toDataUrl } from '../sprites/image'
 import { drawPetSheet, petSize } from '../sprites/pets'
 import { walkerPosition } from '../walkers'
+import type { World } from '../worlds'
 import type { Animated } from './animation'
 import { el } from './dom'
 
 /** The cat and the dog, in the same layer as the houses and humans. */
-export function createPetsView(world: HTMLElement): Animated & { setLayout(layout: Layout, origin: Point): void } {
+export function createPetsView(world: HTMLElement): Animated & { setLayout(layout: Layout, origin: Point, world: World): void } {
   const group = createPets()
   const views = group.pets.map((pet) => {
     const element = el('div', { className: `pet ${pet.kind}`, hidden: true, attrs: { 'aria-hidden': 'true' } })
     const size = petSize(pet.kind)
     element.style.width = `${size.width}px`
     element.style.height = `${size.height}px`
-    element.style.backgroundImage = `url(${toDataUrl(drawPetSheet(pet.kind))})`
     world.append(element)
     return { pet, element, size }
   })
@@ -22,9 +22,10 @@ export function createPetsView(world: HTMLElement): Animated & { setLayout(layou
 
   return {
     /** `nextOrigin` is the back corner of tile (0,0) in the world. */
-    setLayout(layout, nextOrigin) {
+    setLayout(layout, nextOrigin, look) {
       origin = nextOrigin
       group.setLayout(layout)
+      for (const { pet, element } of views) element.style.backgroundImage = `url(${toDataUrl(drawPetSheet(pet.kind, look))})`
     },
 
     advance: group.advance,
