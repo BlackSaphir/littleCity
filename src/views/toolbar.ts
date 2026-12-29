@@ -1,4 +1,5 @@
 import { type City, MAX_HOUSES, isNewCity } from '../model'
+import { WORLDS, type World } from '../worlds'
 import { ZOOMS, type Zoom } from './city'
 import { el } from './dom'
 
@@ -6,6 +7,7 @@ export interface ToolbarView {
   element: HTMLElement
   update(city: City): void
   setZoom(zoom: Zoom): void
+  setWorld(world: World): void
   focusAddHouse(): void
 }
 
@@ -15,6 +17,7 @@ export function createToolbarView(
   onBackup: () => void,
   onDelete: () => void,
   onZoom: (zoom: Zoom) => void,
+  onWorld: (world: World) => void,
 ): ToolbarView {
   const addHouse = el(
     'button',
@@ -26,16 +29,18 @@ export function createToolbarView(
   const zooms = ZOOMS.map((zoom) =>
     el('button', { type: 'button', onclick: () => onZoom(zoom), attrs: { 'aria-label': `Zoom ${zoom}x` } }, `${zoom}x`),
   )
+  const worlds = WORLDS.map(({ id, name }) => el('button', { type: 'button', onclick: () => onWorld(id) }, name))
   const element = el(
     'footer',
     { className: 'toolbar' },
     el('h1', {}, 'littleCity'),
+    el('div', { className: 'switch', attrs: { role: 'group', 'aria-label': 'City' } }, ...worlds),
     addHouse,
     el('button', { type: 'button', onclick: onThemes }, 'Themes'),
     el('button', { type: 'button', onclick: onBackup }, 'Backup'),
     deleteCity,
     limit,
-    el('div', { className: 'zoom', attrs: { role: 'group', 'aria-label': 'Zoom' } }, ...zooms),
+    el('div', { className: 'switch zoom', attrs: { role: 'group', 'aria-label': 'Zoom' } }, ...zooms),
   )
   return {
     element,
@@ -47,6 +52,9 @@ export function createToolbarView(
     },
     setZoom(zoom) {
       zooms.forEach((button, i) => button.setAttribute('aria-pressed', String(ZOOMS[i] === zoom)))
+    },
+    setWorld(world) {
+      worlds.forEach((button, i) => button.setAttribute('aria-pressed', String(WORLDS[i].id === world)))
     },
     focusAddHouse() {
       addHouse.focus()

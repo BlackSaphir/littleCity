@@ -1,4 +1,6 @@
+import type { World } from '../worlds'
 import { type PixelBuffer, createBuffer, darkenEdge, mix, setPixel } from './buffer'
+import { PROP_VARIANTS, drawProp } from './neon-props'
 
 /** The middle of the trunk stands 3 pixels above the bottom edge. */
 export const TREE_W = 16
@@ -11,9 +13,11 @@ const CROWNS = [
   { color: 0x3f8659, radius: 6 },
   { color: 0x7aa845, radius: 6 },
 ]
-export const TREE_VARIANTS = CROWNS.length
+export const TREE_VARIANTS: Record<World, number> = { town: CROWNS.length, neon: PROP_VARIANTS }
 
-export function drawTree(variant: number): PixelBuffer {
+/** In the neon city, street furniture takes the place of trees. */
+export function drawTree(variant: number, world: World = 'town'): PixelBuffer {
+  if (world === 'neon') return drawProp(variant, TREE_W, TREE_H)
   const b = createBuffer(TREE_W, TREE_H)
   const { color, radius } = CROWNS[variant]
   for (let y = 14; y < TREE_H - 2; y++) {

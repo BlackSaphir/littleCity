@@ -1,29 +1,35 @@
 import { type Layout, type Point, depthOf, toScreen } from '../layout'
-import { HUMAN_DIRECTIONS, HUMAN_H, HUMAN_VARIANTS, HUMAN_W, STANDING_FRAME, drawHumanSheet } from '../sprites/humans'
+import { HUMAN_DIRECTIONS, HUMAN_H, HUMAN_LOOKS, HUMAN_W, STANDING_FRAME, drawHumanSheet } from '../sprites/humans'
 import { toDataUrl } from '../sprites/image'
 import { createWalkers, walkerFrame, walkerPosition } from '../walkers'
+import type { World } from '../worlds'
 import type { Animated } from './animation'
 import { el } from './dom'
 
 /** Draws the humans into the same layer as the houses, so that both share one depth order. */
-export function createWalkersView(world: HTMLElement): Animated & { setLayout(layout: Layout, origin: Point): void } {
+export function createWalkersView(world: HTMLElement): Animated & { setLayout(layout: Layout, origin: Point, world: World): void } {
   const group = createWalkers()
-  const sheets = HUMAN_VARIANTS.map((_, i) => toDataUrl(drawHumanSheet(i)))
+  let sheets: string[] = []
+  let dressed: World | null = null
   const elements: HTMLElement[] = []
   let origin: Point = { x: 0, y: 0 }
 
   return {
     /** `nextOrigin` is the back corner of tile (0,0) in the world. */
-    setLayout(layout, nextOrigin) {
+    setLayout(layout, nextOrigin, look) {
       origin = nextOrigin
       group.setLayout(layout)
       for (const element of elements.splice(group.walkers.length)) element.remove()
       while (elements.length < group.walkers.length) {
         const element = el('div', { className: 'walker', attrs: { 'aria-hidden': 'true' } })
-        element.style.backgroundImage = `url(${sheets[elements.length % sheets.length]})`
         world.append(element)
         elements.push(element)
       }
+      if (dressed !== look) sheets = HUMAN_LOOKS[look].map((_, i) => toDataUrl(drawHumanSheet(i, look)))
+      dressed = look
+      elements.forEach((element, i) => {
+        element.style.backgroundImage = `url(${sheets[i % sheets.length]})`
+      })
     },
 
     advance: group.advance,

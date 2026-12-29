@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startCity } from '../../src/model'
-import { STORAGE_KEY, loadCity, parseCity, saveCity } from '../../src/storage'
+import { loadCity, loadWorld, parseCity, saveCity, saveWorld, storageKey } from '../../src/storage'
 import { sampleCity } from '../sample'
+
+const STORAGE_KEY = storageKey('town')
 
 function memoryStore(raw?: string) {
   const data = new Map<string, string>(raw === undefined ? [] : [[STORAGE_KEY, raw]])
@@ -22,7 +24,7 @@ beforeEach(() => void warn.mockReset().mockImplementation(() => {}))
 afterEach(() => vi.clearAllMocks())
 
 it('starts with three themes and no houses', () => {
-  const { city, canSave } = loadCity(memoryStore())
+  const { city, canSave } = loadCity(memoryStore(), 'town')
   expect(city.houses).toHaveLength(0)
   expect(city.themes.map((t) => t.name)).toEqual(['Work', 'Free time', 'Health'])
   expect(canSave).toBe(true)
@@ -30,14 +32,14 @@ it('starts with three themes and no houses', () => {
 
 it('loads what it saved', () => {
   const store = memoryStore()
-  expect(saveCity(store, sampleCity())).toBe(true)
-  expect(loadCity(store)).toEqual({ city: sampleCity(), canSave: true })
+  expect(saveCity(store, 'town', sampleCity())).toBe(true)
+  expect(loadCity(store, 'town')).toEqual({ city: sampleCity(), canSave: true })
   expect(warn).not.toHaveBeenCalled()
 })
 
 it('keeps unreadable data as a backup and starts fresh', () => {
   const store = memoryStore('{"secret task')
-  const loaded = loadCity(store, 1766493088_000)
+  const loaded = loadCity(store, 'town', 1766493088_000)
   expect(loaded).toEqual({ city: startCity(), backupKey: 'littlecity.backup.1766493088', canSave: true })
   expect(Object.fromEntries(store.data)).toEqual({ 'littlecity.backup.1766493088': '{"secret task' })
   expect(warn.mock.calls).toEqual([
@@ -47,15 +49,37 @@ it('keeps unreadable data as a backup and starts fresh', () => {
 
 it('does not overwrite unreadable data that cannot be backed up', () => {
   const store = { ...memoryStore('broken'), setItem: full }
-  expect(loadCity(store).canSave).toBe(false)
+  expect(loadCity(store, 'town').canSave).toBe(false)
   expect(store.data.get(STORAGE_KEY)).toBe('broken')
 })
 
 it('reports failed saves and missing storage', () => {
-  expect(saveCity({ ...memoryStore(), setItem: full }, startCity())).toBe(false)
-  expect(saveCity(null, startCity())).toBe(false)
-  expect(loadCity(null)).toEqual({ city: startCity(), canSave: false })
-  expect(loadCity({ ...memoryStore(), getItem: full }).canSave).toBe(false)
+  expect(saveCity({ ...memoryStore(), setItem: full }, 'town', startCity())).toBe(false)
+  expect(saveCity(null, 'town', startCity())).toBe(false)
+  expect(loadCity(null, 'town')).toEqual({ city: startCity(), canSave: false })
+  expect(loadCity({ ...memoryStore(), getItem: full }, 'town').canSave).toBe(false)
+})
+
+it('keeps the two cities and their backups apart', () => {
+  const store = memoryStore('broken')
+  saveCity(store, 'neon', sampleCity())
+  expect(loadCity(store, 'neon').city).toEqual(sampleCity())
+  loadCity(store, 'town', 5000)
+  store.setItem(storageKey('neon'), 'also broken')
+  loadCity(store, 'neon', 5000)
+  expect(Object.fromEntries(store.data)).toEqual({ 'littlecity.backup.5': 'broken', 'littlecity.neon.backup.5': 'also broken' })
+})
+
+it('remembers which city was open, and starts in the green town', () => {
+  const store = memoryStore()
+  expect(loadWorld(store)).toBe('town')
+  saveWorld(store, 'neon')
+  expect(loadWorld(store)).toBe('neon')
+  store.setItem('littlecity.world', 'atlantis')
+  expect(loadWorld(store)).toBe('town')
+  expect(loadWorld(null)).toBe('town')
+  expect(loadWorld({ ...store, getItem: full })).toBe('town')
+  expect(() => saveWorld({ ...store, setItem: full }, 'neon')).not.toThrow()
 })
 
 describe('validation', () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { type Layout, depthOf, isStreet, layoutCity, plotCentre, toScreen } from '../../src/layout'
 import { deleteTheme, editHouse, startCity } from '../../src/model'
 import { getPixel, isOpaque } from '../../src/sprites/buffer'
-import { HUMAN_H, HUMAN_VARIANTS, HUMAN_W, drawHumanSheet } from '../../src/sprites/humans'
+import { HUMAN_H, HUMAN_LOOKS, HUMAN_W, drawHumanSheet } from '../../src/sprites/humans'
 import { MAX_WALKERS, WALK_FRAMES, createWalkers, walkerCount, walkerFrame, walkerPosition } from '../../src/walkers'
 import { randomFrom } from '../random'
 import { sampleCity } from '../sample'
@@ -92,11 +92,11 @@ it('gives humans on each side of a house the correct depth', () => {
   }
 })
 
-it('draws 6 different humans with a walk cycle for each direction', () => {
-  expect(HUMAN_VARIANTS).toHaveLength(6)
+it.each(['town', 'neon'] as const)('draws 6 different humans with a walk cycle for each direction (%s)', (world) => {
+  expect(HUMAN_LOOKS[world]).toHaveLength(6)
   const pictures = new Set<string>()
-  HUMAN_VARIANTS.forEach((_, variant) => {
-    const sheet = drawHumanSheet(variant)
+  HUMAN_LOOKS[world].forEach((_, variant) => {
+    const sheet = drawHumanSheet(variant, world)
     for (let row = 0; row < 4; row++) {
       for (let column = 0; column < WALK_FRAMES; column++) {
         let picture = ''

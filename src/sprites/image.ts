@@ -1,3 +1,4 @@
+import type { World } from '../worlds'
 import type { PixelBuffer } from './buffer'
 import { type HouseSprite, drawHouse } from './houses'
 
@@ -13,11 +14,11 @@ export function toDataUrl(buffer: PixelBuffer): string {
 const houses = new Map<string, HouseSprite & { url: string }>()
 
 /** A house sprite with its image address. Each combination is drawn only once. */
-export function houseSprite(style: number, lit = 0): HouseSprite & { url: string } {
-  const key = `${style}/${lit}`
+export function houseSprite(style: number, lit: number, world: World): HouseSprite & { url: string } {
+  const key = `${world}/${style}/${lit}`
   let sprite = houses.get(key)
   if (!sprite) {
-    const drawn = drawHouse(style, lit)
+    const drawn = drawHouse(style, lit, world)
     sprite = { ...drawn, url: toDataUrl(drawn.image) }
     houses.set(key, sprite)
   }

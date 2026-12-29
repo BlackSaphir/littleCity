@@ -1,9 +1,10 @@
-import { type Layout, PLOT_TILES, TILE_H, TILE_W, depthOf, layoutCity, plotCentre, toScreen } from '../layout'
+import { type Layout, PLOT_TILES, TILE_H, TILE_W, depthOf, layoutCity, noise, plotCentre, toScreen } from '../layout'
 import type { City, House } from '../model'
 import { SOIL_H, drawGround } from '../sprites/ground'
 import { isDone, progress } from '../periods'
 import { HOUSE_ANCHOR, HOUSE_H, HOUSE_W, litWindows } from '../sprites/houses'
 import { houseSprite, toDataUrl } from '../sprites/image'
+import type { World } from '../worlds'
 import { el, svg } from './dom'
 import { TREE_H, TREE_VARIANTS, TREE_W, drawTree } from '../sprites/trees'
 import { createDucksView } from './ducks'
@@ -27,7 +28,7 @@ export interface CityView {
   element: HTMLElement
   /** Lies over the visible part of the city. */
   sky: HTMLElement
-  update(city: City, selectedId: string | null, now: Date): void
+  update(city: City, selectedId: string | null, now: Date, world: World): void
   setZoom(zoom: Zoom): void
   focusHouse(id: string): void
   reveal(id: string): void
@@ -38,7 +39,8 @@ interface HouseElements {
   image: HTMLImageElement
   button: HTMLButtonElement
   outlines: SVGElement[]
-  style: number | null
+  /** World and style that the outline belongs to. */
+  look: string | null
 }
 
 export function createCityView(onSelect: (houseId: string) => void): CityView {
@@ -57,6 +59,7 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
   let trees: HTMLElement[] = []
   let layout: Layout | null = null
   let layoutKey = ''
+  let drawnWorld: World | null = null
   let zoom: Zoom = 1
 
   function createHouse(id: string): HouseElements {
@@ -70,35 +73,36 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     )
     const wrapper = el('div', { className: 'house', data: { houseId: id } }, image, button, highlight)
     world.append(wrapper)
-    return { wrapper, image, button, outlines, style: null }
+    return { wrapper, image, button, outlines, look: null }
   }
 
-  function updateHouse(house: House, selected: boolean, now: Date): void {
+  function updateHouse(house: House, selected: boolean, now: Date, world: World): void {
     let parts = houses.get(house.id)
     if (!parts) houses.set(house.id, (parts = createHouse(house.id)))
     const total = house.tasks.length
     const done = house.tasks.filter((task) => isDone(task, now)).length
     const lit = litWindows(done, total, house.tasks.reduce((sum, task) => sum + progress(task, now), 0))
-    const sprite = houseSprite(house.style, lit)
+    const sprite = houseSprite(house.style, lit, world)
     if (parts.image.src !== sprite.url) parts.image.src = sprite.url
     parts.wrapper.dataset.lit = String(lit)
-    if (parts.style !== house.style) {
+    const look = `${world}/${house.style}`
+    if (parts.look !== look) {
       parts.button.style.clipPath = `polygon(${sprite.outline.map(([x, y]) => `${x}px ${y}px`).join(',')})`
       const points = sprite.outline.map((p) => p.join(',')).join(' ')
       for (const outline of parts.outlines) outline.setAttribute('points', points)
-      parts.style = house.style
+      parts.look = look
     }
     parts.button.setAttribute('aria-label', `${house.name}, ${done} of ${total} ${total === 1 ? 'task' : 'tasks'} done`)
     parts.wrapper.classList.toggle('selected', selected)
   }
 
-  function place(next: Layout): void {
+  function place(next: Layout, look: World): void {
     const originX = (next.height * TILE_W) / 2
     const width = ((next.width + next.height) * TILE_W) / 2
     const height = HEADROOM + ((next.width + next.height) * TILE_H) / 2 + SOIL_H
     world.style.width = `${width}px`
     world.style.height = `${height}px`
-    ground.src = toDataUrl(drawGround(next))
+    ground.src = toDataUrl(drawGround(next, look))
     ground.style.top = `${HEADROOM}px`
 
     for (const plot of next.districts.flatMap((d) => d.plots)) {
@@ -112,9 +116,11 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     }
 
     for (const tree of trees) tree.remove()
-    trees = next.trees.map(({ x, y }) => {
+    // Street furniture stands less close together than trees.
+    const places = look === 'neon' ? next.trees.filter(({ x, y }) => noise(y, x) > 0.35) : next.trees
+    trees = places.map(({ x, y }) => {
       const at = toScreen(x + 0.5, y + 0.5)
-      const src = treeUrls()[(x * 3 + y) % TREE_VARIANTS]
+      const src = treeUrls(look)[(x * 3 + y) % TREE_VARIANTS[look]]
       const tree = el('img', { className: 'tree', src, alt: '', draggable: false, width: TREE_W, height: TREE_H })
       tree.style.left = `${originX + at.x - TREE_W / 2}px`
       tree.style.top = `${HEADROOM + at.y - TREE_H + 3}px`
@@ -124,9 +130,9 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     world.append(...trees)
 
     const origin = { x: originX, y: HEADROOM }
-    walkers.setLayout(next, origin)
-    pets.setLayout(next, origin)
-    ducks.setLayout(next, origin)
+    walkers.setLayout(next, origin, look)
+    pets.setLayout(next, origin, look)
+    ducks.setLayout(next, origin, look)
     animation.refresh()
 
     labels.replaceChildren(
@@ -185,24 +191,26 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
     element,
     sky: sky.element,
 
-    update(city, selectedId, now) {
+    update(city, selectedId, now, world) {
       const ids = new Set(city.houses.map((house) => house.id))
       for (const [id, parts] of houses) {
         if (ids.has(id)) continue
         parts.wrapper.remove()
         houses.delete(id)
       }
-      for (const house of city.houses) updateHouse(house, house.id === selectedId, now)
+      for (const house of city.houses) updateHouse(house, house.id === selectedId, now, world)
 
       const next = layoutCity(city)
       const key = JSON.stringify(next)
-      if (key === layoutKey) return
-      const first = layout === null
+      const arrived = world !== drawnWorld
+      if (key === layoutKey && !arrived) return
+      if (arrived) sky.setWorld(world)
+      drawnWorld = world
       layout = next
       layoutKey = key
-      place(next)
+      place(next, world)
       placeLabels(next)
-      if (first) scrollToCentre()
+      if (arrived) scrollToCentre()
       // A change of theme can move the open house to the other end of the city.
       if (selectedId) reveal(selectedId)
     },
@@ -226,7 +234,7 @@ export function createCityView(onSelect: (houseId: string) => void): CityView {
   }
 }
 
-let urls: string[] | null = null
-function treeUrls(): string[] {
-  return (urls ??= Array.from({ length: TREE_VARIANTS }, (_, i) => toDataUrl(drawTree(i))))
+const urls: Partial<Record<World, string[]>> = {}
+function treeUrls(world: World): string[] {
+  return (urls[world] ??= Array.from({ length: TREE_VARIANTS[world] }, (_, i) => toDataUrl(drawTree(i, world))))
 }

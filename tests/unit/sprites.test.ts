@@ -3,14 +3,18 @@ import { layoutCity, toScreen } from '../../src/layout'
 import { getPixel, isOpaque, polygonPixels } from '../../src/sprites/buffer'
 import { drawGround } from '../../src/sprites/ground'
 import { HOUSE_H, HOUSE_STYLES, HOUSE_W, WINDOWS_PER_HOUSE, drawHouse, litWindows } from '../../src/sprites/houses'
+import { TREE_H, TREE_VARIANTS, TREE_W, drawTree } from '../../src/sprites/trees'
 import { sampleCity } from '../sample'
 
-it('has 5 house styles', () => {
-  expect(HOUSE_STYLES).toHaveLength(5)
+const worlds = ['town', 'neon'] as const
+
+it.each(worlds)('has 5 house styles (%s)', (world) => {
+  expect(HOUSE_STYLES[world]).toHaveLength(5)
 })
 
-describe.each(HOUSE_STYLES.map((style, i) => [style.name, i] as const))('%s', (_, style) => {
-  const { image, outline, windows } = drawHouse(style)
+const styles = worlds.flatMap((world) => HOUSE_STYLES[world].map((style, i) => [style.name, i, world] as const))
+describe.each(styles)('%s', (_, style, world) => {
+  const { image, outline, windows } = drawHouse(style, 0, world)
 
   it('has exactly 8 separate windows on the building', () => {
     expect(windows).toHaveLength(WINDOWS_PER_HOUSE)
@@ -62,11 +66,11 @@ it('lights windows for started tasks, but all of them only when everything is do
   }
 })
 
-it('lights exactly the requested number of windows and changes nothing else', () => {
-  HOUSE_STYLES.forEach((_, style) => {
-    const dark = drawHouse(style)
+it.each(worlds)('lights exactly the requested number of windows and changes nothing else (%s)', (world) => {
+  HOUSE_STYLES[world].forEach((_, style) => {
+    const dark = drawHouse(style, 0, world)
     for (let lit = 0; lit <= 8; lit++) {
-      const house = drawHouse(style, lit)
+      const house = drawHouse(style, lit, world)
       const changed = new Set<string>()
       for (let y = 0; y < HOUSE_H; y++) {
         for (let x = 0; x < HOUSE_W; x++) {
@@ -78,22 +82,30 @@ it('lights exactly the requested number of windows and changes nothing else', ()
   })
 })
 
-it('draws the ground without a browser', () => {
+it.each(worlds)('draws the ground without a browser (%s)', (world) => {
   const layout = layoutCity(sampleCity())
-  const ground = drawGround(layout)
+  const ground = drawGround(layout, world)
   expect(ground.width).toBe((layout.width + layout.height) * 16)
   expect(isOpaque(ground, layout.height * 16, 4)).toBe(true)
   expect(isOpaque(ground, 0, 0)).toBe(false)
 })
 
-describe('streets', () => {
+it.each(worlds)('draws trees or street furniture with a foot on the ground (%s)', (world) => {
+  for (let variant = 0; variant < TREE_VARIANTS[world]; variant++) {
+    const tree = drawTree(variant, world)
+    expect([tree.width, tree.height]).toEqual([TREE_W, TREE_H])
+    expect([7, 8].some((x) => isOpaque(tree, x, TREE_H - 3))).toBe(true)
+  }
+})
+
+describe.each(worlds)('streets (%s)', (world) => {
   /** The most common colour in a part of a tile, because the asphalt is slightly speckled. */
   const colorOf = (themeColors: [string, string], x0: number, y0: number, x1: number, y1: number) => {
     const city = sampleCity()
     city.themes[0].color = themeColors[0]
     city.themes[2].color = themeColors[1]
     const layout = layoutCity(city)
-    const ground = drawGround(layout)
+    const ground = drawGround(layout, world)
     const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => {
       const at = toScreen(x, y)
       return [layout.height * 16 + at.x, at.y] as const
